@@ -89,7 +89,6 @@ Teams use Maxun for [e-commerce price and stock monitoring](/usecases/ecommerce_
   <tr>
     <td><a href="https://www.ippeak.com/?utm_t=1&utm_i=225"><img src="https://github.com/user-attachments/assets/86174be3-99e5-4e0e-8b00-bb4f8da08a46" width="200" height="110" /></a></td>
     <td><a href="https://www.webshare.io/?referral_code=wwhk524ynls"><img src="https://github.com/user-attachments/assets/c3a60969-a8f8-4d2c-acef-22bee80c2484" width="200" height="110" /></a></td>
-    <td><a href="https://www.swiftproxy.net/?ref=maxun"><img src="https://github.com/user-attachments/assets/a1d2309b-d3bd-45e6-8760-ce1f8dcd18b9" width="200" height="110" /></a></td>
     <td><a href="https://proxy-seller.com/?partner=224ED2B5F5D24719"><img src="https://github.com/user-attachments/assets/ac862778-464d-49ae-af7e-69712d9b74a4" width="200" height="110" /></a></td>
   </tr>
   <tr>
