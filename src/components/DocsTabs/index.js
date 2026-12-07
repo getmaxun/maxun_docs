@@ -17,6 +17,7 @@ export const DOCS_TABS = [
     to: '/sdks',
     paths: ['/sdks', '/sdk/', '/cli/', '/category/node-sdk', '/category/python-sdk', '/category/cli'],
   },
+  {sidebar: 'selfhostSidebar', label: 'Self Host', to: '/category/self-host', paths: ['/category/self-host']},
 ];
 
 function useActiveTab() {
