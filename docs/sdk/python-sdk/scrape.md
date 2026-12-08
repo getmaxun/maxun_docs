@@ -28,7 +28,8 @@ Choose what you want back with `formats`. The default is `["markdown"]`.
 | Format | Read it from | What you get |
 |---|---|---|
 | `markdown` | `result.markdown` | The page as clean Markdown, ready for an LLM |
-| `html` | `result.html` | The page's HTML |
+| `html` | `result.html` | The page's HTML, cleaned |
+| `rawHtml` | `result.raw_html` | (Cloud only) The page's full HTML without any cleaning |
 | `text` | `result.text` | The page's visible text |
 | `links` | `result.links` | Every link on the page |
 | `summary` | `result.summary` | An AI-written summary of the page |
@@ -99,7 +100,48 @@ print(result.smart_query_result)
 | `formats` | `["markdown"]` | Output formats (see above) |
 | `smart_queries` | none | A question an LLM answers about the page on every run |
 | `monitor` | `False` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
+| `page_options` | none | (Cloud only) How the page is loaded and cleaned. See [Page options](#page-options) |
 | `llm_provider`, `llm_model`, `llm_api_key`, `llm_base_url` | none | Self-hosted Maxun only, see below |
+
+## Page options
+
+:::info Maxun Cloud only
+Page options are available on Maxun Cloud only.
+:::
+
+`page_options` controls how the page is loaded and cleaned. Pass a `ScrapePageOptions`, or a dict with snake_case or camelCase keys. It is sent to Maxun as `scrapeOptions`. Leave an option out to keep the default.
+
+```python
+from maxun import Cookie, ScrapePageOptions
+
+robot = await maxun.scrape(
+    "Pricing (mobile)", "https://example.com/pricing",
+    formats=["markdown", "rawHtml"],
+    page_options=ScrapePageOptions(
+        wait_for_selector=".price", wait_for=1000, exclude_tags=["nav", "footer"],
+        headers={"Accept-Language": "en-US"}, cookies=[Cookie("consent", "yes")],
+        mobile=True, block_ads=True,
+    ),
+)
+result = await robot.run()
+print(result.raw_html)
+
+await robot.set_page_options({"only_main_content": False})  # change later; None clears them
+```
+
+| Option | Description | Limits |
+|---|---|---|
+| `only_main_content` | Keep only the main content (default `true`) | |
+| `wait_for` | Extra milliseconds to wait once the page is ready | 0 to 60000 |
+| `wait_for_selector` | CSS selector to wait for | Up to 500 characters |
+| `timeout` | Navigation timeout in milliseconds (default 30000) | 1000 to 120000 |
+| `include_tags` / `exclude_tags` | CSS selectors to keep only / remove before `html` and `markdown` are built | Up to 50 each, 500 characters each |
+| `headers` | Extra HTTP headers | Up to 50, values up to 4096 characters; not `Host`, `Content-Length` or `Cookie` |
+| `cookies` | `Cookie(name, value, domain=None, path=None)` or dicts; `domain` defaults to the page's host | Up to 100 |
+| `block_ads` | Block requests to common ad and tracker hosts | |
+| `mobile` | Phone viewport and user agent (scrape only) | |
+
+The SDK checks these before sending anything: a wrong type raises `TypeError`, a value out of range or an unknown option raises `ValueError`. See [Scrape](/robot/scrape#page-options) for details.
 
 ## Running a scrape robot
 

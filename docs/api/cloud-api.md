@@ -217,14 +217,21 @@ Robots built in the recorder are created in the dashboard; every other endpoint 
 
 ### Create a scrape robot
 
+:::info Maxun Cloud only
+`scrapeOptions` and the `rawHtml` format are Maxun Cloud only.
+:::
+
 `POST /robots/scrape`
 
 | Field | Required | Description |
 |---|---|---|
 | `url` | Yes | Page to scrape |
 | `name` | No | Defaults to `Scrape Robot - <hostname>` |
-| `formats` | No | Any of `markdown`, `html`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
+| `formats` | No | Any of `markdown`, `html`, `rawHtml` (Cloud only), `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
 | `smartQueries` | No | Questions to answer from the page |
+| `scrapeOptions` | No | (Cloud only) How the page is loaded and cleaned: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`. See [Page Options](/robot/scrape#page-options) for limits |
+
+Unknown keys in `scrapeOptions`, or values out of range, return `400` with `error`, `field` and, for unknown keys, `allowedKeys`.
 
 <Tabs groupId="lang" queryString>
   <TabItem value="curl" label="cURL">
@@ -268,20 +275,34 @@ robot = res.json()["data"]
 
 ### Create a crawl robot
 
+:::info Maxun Cloud only
+The options marked (Cloud only) and the validation below are Maxun Cloud only.
+:::
+
 `POST /robots/crawl` with `url`, an optional `name` and `crawlConfig`. Send `"crawlConfig": {}` to use the defaults.
 
 | `crawlConfig` option | Default | Description |
 |---|---|---|
 | `mode` | `"domain"` | Links to follow: `"domain"`, `"subdomain"` or `"path"` |
-| `limit` | `50` | Maximum pages |
-| `maxDepth` | `3` | How many links away from the start page to go |
+| `limit` | `50` | Maximum pages. Lowered to at most `1000` |
+| `maxDepth` | `3` | How many links away from the start page to go. Lowered to at most `10` |
 | `includePaths` / `excludePaths` | `[]` | URL patterns to include or skip, e.g. `["/blog/*"]` |
 | `useSitemap` | `true` | Also find pages through `sitemap.xml` |
 | `followLinks` | `true` | Follow links found on each page |
 | `respectRobots` | `true` | Obey `robots.txt` |
 | `outputFormats` | | What to capture from each page, from the scrape `formats` list |
+| `allowExternalLinks` | `false` | (Cloud only) Also follow links to other domains |
+| `ignoreQueryParameters` | `false` | (Cloud only) Treat URLs that differ only in their query string as one page |
+| `concurrency` | `3` | (Cloud only) Pages processed in parallel, 1 to 10, capped by your [plan](/robot/crawl#external-links-query-parameters-and-concurrency) when the run starts |
+| `scrapeOptions` | | (Cloud only) [Page options](/robot/scrape#page-options) for every page, without `mobile` |
+
+`includePaths` and `excludePaths` must be valid regular expressions. Unknown `crawlConfig` keys return `400` with the list of `allowedKeys`.
 
 ### Create a search robot
+
+:::info Maxun Cloud only
+The options marked (Cloud only) and the validation below are Maxun Cloud only.
+:::
 
 `POST /robots/search` with an optional `name` and `searchConfig`:
 
@@ -289,15 +310,26 @@ robot = res.json()["data"]
 |---|---|---|
 | `query` | required | What to search for |
 | `mode` | `"discover"` | `"discover"` returns titles, URLs and snippets; `"scrape"` also opens each result |
-| `limit` | `10` | Number of results |
+| `limit` | `10` | Number of results. Lowered to at most `100` |
+| `provider` | `"duckduckgo"` | Only `"duckduckgo"` is accepted |
 | `filters.timeRange` | any time | `"day"`, `"week"`, `"month"` or `"year"` |
+| `filters.country` | | (Cloud only) ISO 3166-1 alpha-2 country code, e.g. `"us"` |
+| `filters.lang` | | (Cloud only) ISO 639-1 language code, e.g. `"en"` |
 | `outputFormats` | | In scrape mode, what to capture from each result |
+| `scrapeOptions` | | (Cloud only) In scrape mode, [page options](/robot/scrape#page-options) for every result, without `mobile` |
+| `concurrency` | `3` | (Cloud only) In scrape mode, result pages scraped in parallel, 1 to 10, capped by your plan |
+
+Unknown `searchConfig` or `filters` keys return `400` with the list of `allowedKeys`.
 
 ### Create a document robot
 
-Send `multipart/form-data` with a `file` (PDF, DOCX, XLSX, CSV, JPG or PNG).
+:::info Maxun Cloud only
+`documentUrl` and `schema` are Maxun Cloud only.
+:::
 
-- `POST /robots/document-extract` takes `prompt` (the fields to extract) and an optional `name`. It returns the robot with its `extractionSchema`.
+Send `multipart/form-data` with a `file` (PDF, DOCX, XLSX, CSV, JPG or PNG), or (Cloud only) `documentUrl`, the public `http(s)` URL of the document, as a form field or in a JSON body. Send one or the other, not both. See [Documents from a URL](/robot/document#documents-from-a-url) for the rules.
+
+- `POST /robots/document-extract` takes `prompt` (the fields to extract), an optional `name` and (Cloud only) an optional `schema`: your own [JSON Schema](/robot/agent#json-schema) with `type: "object"` at the top, as JSON text in multipart bodies. It returns the robot with its `extractionSchema`.
 - `POST /robots/document-parse` takes `name` and `outputFormats` (any of `markdown`, `html`, `links`, `summary`).
 
 ```bash
@@ -307,11 +339,11 @@ curl -X POST https://app.maxun.dev/api/v1/robots/document-extract \
   -F prompt="Invoice number, date, vendor and total amount"
 ```
 
-`PUT /robots/{id}/document` replaces the stored file. `PATCH /robots/{id}/document-prompt` with `{ "prompt": "…" }` changes a document extract robot's fields.
+`PUT /robots/{id}/document` replaces the stored file, with a new `file` or (Cloud only) a `documentUrl`. `PATCH /robots/{id}/document-prompt` with `{ "prompt": "…" }` changes a document extract robot's fields.
 
 ### Update, duplicate and delete
 
-- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats` and `smartQueries` (scrape), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones.
+- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `smartQueries` and (Cloud only) `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones.
 - **`POST /robots/{id}/duplicate`** with `url` (and optionally `name`) copies a robot onto a new URL. The schedule and webhooks are not copied.
 - **`DELETE /robots/{id}`** deletes the robot and its runs. Cancel queued or running runs first.
 
@@ -338,6 +370,7 @@ Agents are robots, so the [schedule](#schedules), [monitoring](#monitoring) and 
 | `url` | No | Where to start; leave it out to let the agent find the site |
 | `name` | No | Defaults to `LLM Extract: <prompt>` |
 | `deepExtraction` | No | Also open each item's detail page (paid plans). See [Deep Extraction](/deep-extraction) |
+| `schema` | No | (Cloud only) Your own [JSON Schema](/robot/agent#json-schema) for the rows, used as-is |
 
 <Tabs groupId="lang" queryString>
   <TabItem value="curl" label="cURL">
@@ -394,6 +427,7 @@ Building takes a minute or two, so `POST /agents` returns `202` with the agent i
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/robots/{id}/runs` | Start a run |
+| `POST` | `/scrape` | Scrape a page and get the data in one call |
 | `GET` | `/runs/{runId}` | Get a run and its data |
 | `GET` | `/runs` | List runs |
 | `GET` | `/robots/{id}/runs` | List a robot's runs |
@@ -403,7 +437,11 @@ Building takes a minute or two, so `POST /agents` returns `202` with the agent i
 
 ### Start a run
 
-`POST /robots/{id}/runs` takes optional `formats` (to override the robot's formats) and `params` (input parameter values). It returns `202` at once. If your browser slots are busy, `status` is `queued` and the run starts when one frees up. Each run needs at least 1 credit.
+:::info Maxun Cloud only
+`documentUrl` and adding formats at run time are Maxun Cloud only.
+:::
+
+`POST /robots/{id}/runs` takes optional `formats`, `params` (input parameter values) and, for document robots, `documentUrl` (Cloud only: read a different document on this run). On Maxun Cloud, `formats` are added to the robot's own formats rather than replacing them (see [Run-time Formats](/runs#run-time-formats)). It returns `202` at once. If your browser slots are busy, `status` is `queued` and the run starts when one frees up. Each run needs at least 1 credit.
 
 <Tabs groupId="lang" queryString>
   <TabItem value="curl" label="cURL">
@@ -458,7 +496,41 @@ print(run["status"], run["data"]["markdown"])
 { "success": true, "id": "a30eba41-…", "status": "running", "url": "https://app.maxun.dev/api/v1/runs/a30eba41-…" }
 ```
 
+### Scrape a page in one call
+
+:::info Maxun Cloud only
+The one-call scrape endpoint is available on Maxun Cloud only.
+:::
+
+`POST /scrape` scrapes a page and waits for the result, so you don't have to create a robot and poll.
+
+| Field | Required | Description |
+|---|---|---|
+| `url` | Yes | Page to scrape |
+| `formats` | No | As for [scrape robots](#create-a-scrape-robot). Default `["markdown"]` |
+| `scrapeOptions` | No | [Page options](/robot/scrape#page-options) |
+| `smartQueries` | No | Questions to answer from the page |
+| `name` | No | Name for the robot. Defaults to `API Scrape: <page> [<hash>]` |
+| `timeout` | No | How long to wait for the result, in milliseconds: 1000 to 120000. Default `120000` |
+| `maxAge` | No | Return a cached result up to this old, in milliseconds (at most 7 days). Default `0`, always run |
+
+- If the run finishes within `timeout`, the answer is `200` with the run and its `data`, like [Get a run](#get-a-run). A failed run is returned the same way, with its `status`, rather than as an error.
+- If it is still running, the answer is `202` with `id`, `status` and a `url` to poll.
+- Calls with the same `url`, `formats`, `scrapeOptions` and `smartQueries` reuse one robot, so they build up a run history instead of new robots.
+- With `maxAge`, a successful run of that robot that finished within the last `maxAge` milliseconds (and after the robot was last changed) is returned at once, without using credits. Every response has `cached`: `true` when the result came from the cache.
+
+```bash
+curl -X POST https://app.maxun.dev/api/v1/scrape \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "url": "https://example.com/pricing", "formats": ["markdown"], "maxAge": 3600000 }'
+```
+
 ### Get a run
+
+:::info Maxun Cloud only
+The fields marked (Cloud only) are Maxun Cloud only.
+:::
 
 Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or use a [webhook](#webhooks).
 
@@ -475,9 +547,12 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
     "finishedAt": "2026-10-14T12:10:21.457Z",
     "durationMs": 18096,
     "isPartial": false,
+    "isTruncated": false,
+    "notices": [],
     "hasChanges": true,
     "changedFormats": ["markdown"],
     "error": null,
+    "errorCode": null,
     "data": {
       "textData": {},
       "listData": [],
@@ -485,11 +560,13 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
       "searchData": null,
       "markdown": "# Pricing\n…",
       "html": null,
+      "rawHtml": null,
       "text": null,
       "links": ["https://example.com/signup"],
       "summary": null,
       "promptResult": "The Pro plan costs $49 per month.",
-      "documentData": null
+      "documentData": null,
+      "metadata": [{ "statusCode": 200, "finalUrl": "https://example.com/pricing", "title": "Pricing", "description": "Plans and prices", "language": "en" }]
     },
     "screenshots": []
   }
@@ -505,6 +582,10 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
 | `data.markdown` … `data.summary` | Page content in the formats you asked for |
 | `data.promptResult` | Answers to a scrape robot's `smartQueries` |
 | `data.documentData` | Fields from a document extract robot |
+| `isTruncated`, `notices` | (Cloud only) Why each extraction stopped. See [Notices and Truncation](/runs#notices-and-truncation) |
+| `error`, `errorCode` | For failed runs, the reason (last log line) and (Cloud only) a code such as `timeout` or `blocked`. See [Run Errors and Retries](/runs#run-errors-and-retries) |
+| `data.rawHtml` | (Cloud only) The page's full HTML without cleaning |
+| `data.metadata` | (Cloud only) A scrape's `statusCode`, `finalUrl`, `title`, `description` and `language`. Crawl pages and search results carry their own `metadata` |
 
 ### List, cancel and delete runs
 

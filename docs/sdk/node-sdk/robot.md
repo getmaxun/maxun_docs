@@ -91,6 +91,25 @@ await robot.run({ timeout: 600000 });                        // stop waiting aft
 
 `timeout` is in milliseconds. The run keeps going on Maxun after `run()` stops waiting. Read it later with `getLatestRun()`.
 
+On Maxun Cloud, `formats` are added to the robot's own formats, and document robots also take `documentUrl` to read a different document on one run (Cloud only).
+
+### Truncated results
+
+:::info Maxun Cloud only
+`isTruncated` and `notices` are filled on Maxun Cloud only.
+:::
+
+Every run result has `isTruncated` and `notices`. `notices` says why each list, crawl or search step stopped (`stopReason` and `itemsCollected`); `isTruncated` is `true` when one of them stopped before the source ran out for a reason other than your own limit. See [Notices and Truncation](/runs#notices-and-truncation).
+
+```javascript
+const result = await robot.run();
+if (result.isTruncated) {
+  for (const notice of result.notices) console.warn(notice.action, notice.stopReason, notice.itemsCollected);
+}
+```
+
+Servers that don't report notices give `isTruncated: false` and `notices: []`.
+
 ## Run history
 
 ```javascript
