@@ -217,10 +217,6 @@ Robots built in the recorder are created in the dashboard; every other endpoint 
 
 ### Create a scrape robot
 
-:::info Maxun Cloud only
-`scrapeOptions` and the `rawHtml` format are Maxun Cloud only.
-:::
-
 `POST /robots/scrape`
 
 | Field | Required | Description |
