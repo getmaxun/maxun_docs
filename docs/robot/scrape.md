@@ -43,9 +43,6 @@ A scrape result also includes the page's `metadata`: `statusCode`, `finalUrl` (a
 
 ## Page Options
 
-:::info Maxun Cloud only
-Page options are available on Maxun Cloud only.
-:::
 
 Control how the page is loaded and cleaned. In the dashboard, open the **Configuration** section when you create or edit a scrape robot. In the API, SDK and MCP they are sent as `scrapeOptions` (`pageOptions` / `page_options` in the SDKs). Leave an option out to keep the default behaviour.
 
