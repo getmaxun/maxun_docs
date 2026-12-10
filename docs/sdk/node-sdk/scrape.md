@@ -114,10 +114,6 @@ console.log(result.smartQueryResult);
 
 ## Page options
 
-:::info Maxun Cloud only
-Page options are available on Maxun Cloud only.
-:::
-
 `pageOptions` controls how the page is loaded and cleaned. It is sent to Maxun as `scrapeOptions`. Leave an option out to keep the default.
 
 ```javascript
