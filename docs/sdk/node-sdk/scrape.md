@@ -31,7 +31,7 @@ Choose what you want back with `formats`. The default is `['markdown']`.
 |---|---|---|
 | `markdown` | `result.markdown` | The page as clean Markdown, ready for an LLM |
 | `html` | `result.html` | The page's HTML, cleaned |
-| `rawHtml` | `result.rawHtml` | (Cloud only) The page's full HTML without any cleaning |
+| `rawHtml` | `result.rawHtml` | The page's full HTML without any cleaning |
 | `text` | `result.text` | The page's visible text |
 | `links` | `result.links` | Every link on the page |
 | `summary` | `result.summary` | An AI-written summary of the page |
@@ -109,7 +109,7 @@ console.log(result.smartQueryResult);
 | `formats` | `['markdown']` | Output formats (see above) |
 | `smartQueries` | none | A question an LLM answers about the page on every run |
 | `monitor` | `false` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
-| `pageOptions` | none | (Cloud only) How the page is loaded and cleaned. See [Page options](#page-options) |
+| `pageOptions` | none | How the page is loaded and cleaned. See [Page options](#page-options) |
 | `llmProvider`, `llmModel`, `llmApiKey`, `llmBaseUrl` | none | Self-hosted Maxun only, see below |
 
 ## Page options
