@@ -10,10 +10,6 @@ sidebar_position: 3
 
 This is the REST API of self-hosted (open source) Maxun.
 
-:::note
-Page options (`scrapeOptions`), the `rawHtml` format, the one-call `/scrape` endpoint, run notices and error codes, search country and language filters, custom JSON Schemas and `documentUrl` are Maxun Cloud only. See the [Cloud API](/api/cloud-api) and [Cloud vs Open Source](/cloud-vs-oss).
-:::
-
 ## Base URL and authentication
 
 ```
