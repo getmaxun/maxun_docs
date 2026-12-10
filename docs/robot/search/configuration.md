@@ -29,6 +29,8 @@ Configure how your search robot queries and processes search results.
 
 > **Note:** The actual number of results may be lower if fewer results are available for your query.
 
+On Maxun Cloud, `limit` is lowered to at most **100** results.
+
 ## Search Mode
 
 Choose how deeply you want to process search results:
@@ -55,6 +57,40 @@ Filter search results by when they were published or indexed.
 - **All time**: No time restriction (default)
 
 Great for finding recent news, fresh content, or timely information.
+
+## Country and Language
+
+:::info Maxun Cloud only
+Country and language filters are available on Maxun Cloud only.
+:::
+
+Localise results with two more filters, set in the **Configuration** section of the dashboard or in `filters` in the API:
+
+| Filter | Dashboard | Description |
+|---|---|---|
+| `filters.country` | Country | Two-letter ISO 3166-1 alpha-2 country code, e.g. `"us"`, `"de"`, `"gb"` |
+| `filters.lang` | Language | Two-letter ISO 639-1 language code, e.g. `"en"`, `"de"` |
+
+Codes are case-insensitive and stored lowercase. Any other value is rejected with a `400`.
+
+```javascript
+{
+  query: "KI Nachrichten",
+  filters: { timeRange: 'week', country: 'de', lang: 'de' }
+}
+```
+
+## Page Options
+
+:::info Maxun Cloud only
+Page options and concurrency for search are available on Maxun Cloud only.
+:::
+
+In **scrape mode**, every result page can be loaded and cleaned with the same options as [Scrape](/robot/scrape#page-options) (`onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `blockAds`; not `mobile`), sent as `searchConfig.scrapeOptions` (`pageOptions` / `page_options` in the SDKs).
+
+`concurrency` sets how many result pages are scraped in parallel: 1 to 10, default 3, capped by your plan when the run starts (see the [plan limits](/robot/crawl#external-links-query-parameters-and-concurrency)).
+
+Each scraped result page also has a `metadata` object (`statusCode`, `finalUrl`, `title`, `description`, `language`), and the `rawHtml` output format is available.
 
 ## Example Configurations
 

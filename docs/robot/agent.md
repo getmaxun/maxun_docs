@@ -52,6 +52,32 @@ Once the robot has been created, it can be run on demand, scheduled, or monitore
 Enable [Deep Extraction](/deep-extraction) to let the agent follow individual items to their detail pages and extract additional information. This is useful when listing pages contain only basic information and the fields you need are available on each item's own page.
 
 
+## JSON Schema
+
+:::info Maxun Cloud only
+Custom JSON Schemas for agents and document extraction are available on Maxun Cloud only.
+:::
+
+To fix the exact fields and types of the result, pass your own JSON Schema as `schema` when you create an agent through the [Cloud API](/api/cloud-api#create-an-agent) (`POST /agents`), the SDK route (`POST /api/sdk/extract/llm`) or MCP (`maxun_agent`). Document extract robots take `schema` too (see [Document Robots](/robot/document#your-own-json-schema)). Its property names are used as-is instead of fields inferred from your prompt.
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "name": { "type": "string" },
+      "price": { "type": "number" }
+    },
+    "required": ["name"]
+  }
+}
+```
+
+- Supported keywords (a draft-07 subset): `type`, `properties`, `items`, `required`, `enum`, `description`, plus `title`, `format`, `additionalProperties` (boolean) and `$schema`. References (`$ref`), combinators and conditionals are rejected with a `400`.
+- The top level must be `object` or `array` for agents, and `object` for document robots, with at least one property. Schemas are limited to 32 KB, 6 levels of nesting and 200 properties.
+- Every run's output is checked against the schema. Items that don't match are still returned and reported in the run's [notices](/runs#notices-and-truncation).
+
 ## What agents don't do
 
 - **Sign in.** For pages behind a login, share a logged-in session with the managed Chrome extension.

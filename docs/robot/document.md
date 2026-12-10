@@ -62,6 +62,41 @@ Upload a PDF, CSV, XLSX, JPG, PNG, or DOCX file and convert it into clean Markdo
 - You need the content of a document in a readable, structured format.
 
 
+## Documents from a URL
+
+:::info Maxun Cloud only
+Reading documents from a public URL is available on Maxun Cloud only.
+:::
+
+Instead of uploading a file, you can give Maxun the public URL of a document and it downloads it for you.
+
+- **Create** an extract or parse robot: choose **From URL** instead of **Upload file** in the dashboard, or send `documentUrl` instead of `file` to the [API](/api/cloud-api#create-a-document-robot), SDK or MCP.
+- **Run on a different document**: pass `documentUrl` when starting a run. Only that run reads the new document; the stored one is kept.
+- **Replace the stored document**: use **Replace Document** on the robot's edit page (from a file or a URL), or `PUT /robots/{id}/document` with `documentUrl`. Later runs use the new document.
+
+Rules for `documentUrl`:
+
+- `http` or `https` only, and it must point to a public address (private and internal addresses are refused).
+- Up to **10 MB**, and one of the supported types (PDF, DOCX, XLSX, CSV, JPG, PNG). The file's type is checked against its content.
+- Temporary errors (`429`, `5xx`, dropped connections) are retried before the request fails.
+- Send either a file or `documentUrl`, not both.
+
+## Your Own JSON Schema
+
+:::info Maxun Cloud only
+Custom JSON Schemas for document extraction are available on Maxun Cloud only.
+:::
+
+By default, Maxun infers the fields to extract from your prompt and the sample document. To fix the exact shape of the result, pass a JSON Schema as `schema` when you create a document extract robot through the [API](/api/cloud-api#create-a-document-robot), SDK routes or MCP (`maxun_extract_document`). The top level must be `type: "object"`. See [JSON Schema](/robot/agent#json-schema) for what is supported.
+
+## Large Documents
+
+:::info Maxun Cloud only
+The context truncation notice is available on Maxun Cloud only.
+:::
+
+When a document is too long for the AI, Maxun shortens the text it sends and records a `context_truncated` [notice](/runs#notices-and-truncation) on the run, so you know some content may be missing from the result.
+
 ## Using with SDK
 
 Document Robots are available through the <a href="/sdks">Maxun SDK</a> for programmatic usage and integration into your applications.
@@ -72,6 +107,14 @@ const invoiceRobot = await maxun.documents.extract('Invoice Extractor', './invoi
 
 // Convert a document to Markdown
 const parseRobot = await maxun.documents.parse('Report Parser', './report.pdf');
+```
+
+On Maxun Cloud, the file argument can also be a public `http(s)://` URL:
+
+```javascript
+const robot = await maxun.documents.extract('Invoice', 'https://example.com/invoice.pdf', 'Total and due date');
+await robot.run({ documentUrl: 'https://example.com/another-invoice.pdf' }); // this run only
+await robot.replaceDocument('https://example.com/new-invoice.pdf');
 ```
 
 See [Node.js Document](/sdk/node-sdk/sdk-document) and [Python Document](/sdk/python-sdk/sdk-document) for all options.

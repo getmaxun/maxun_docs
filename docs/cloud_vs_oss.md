@@ -26,6 +26,14 @@ Self-hosting gives you complete control over the infrastructure and is ideal whe
 | Search                                    |      ✅      |                ✅               |
 | Monitoring                                |      ✅      |                ✅               |
 | Document extraction                       |      ✅      |                ✅               |
+| One-call scrape API with cache            |      ✅      |                ❌               |
+| Crawl/search validation and server caps   |      ✅      |                ❌               |
+| Search country & language filters         |      ✅      |                ❌               |
+| Search monitoring                         |      ✅      |                ❌               |
+| Extraction notices & truncation warnings  |      ✅      |                ❌               |
+| Run error codes & automatic retries       |      ✅      |                ❌               |
+| Custom JSON Schema for AI extraction      |      ✅      |                ❌               |
+| Documents from a URL                      |      ✅      |                ❌               |
 | Deep Extraction                           |      ✅      |                ❌               |
 | Robots from a prompt                      | ✅ [Agent](/robot/agent) (URL optional, finds the page, applies filters & sorting) | ✅ [AI Mode](/robot/extract/llm-extraction) (reads the page you enter) |
 | Extract behind login                      |      ✅ Managed Chrome Extension | ✅ Manual login via Recorder Mode |
@@ -108,6 +116,21 @@ With Self-Hosted Maxun, authenticated extraction uses the standard Recorder Mode
 Cloud is therefore better suited to recurring or production authenticated extraction where you want a managed login and session-sharing experience.
 
 
+## Scraping, Crawling and Search Options
+
+:::info Maxun Cloud only
+Everything in this section is available on Maxun Cloud only.
+:::
+
+* **[One-call scrape API](/api/cloud-api#scrape-a-page-in-one-call)**: `POST /api/v1/scrape` returns the data in the response, with an optional `maxAge` cache.
+* **[Search filters](/robot/search/search-configuration#country-and-language)**: country and language, [page options and concurrency](/robot/search/search-configuration#page-options) in scrape mode, up to 100 results.
+* **[Search monitoring](/monitoring#search-monitoring)**: see which results were added, removed or changed.
+* **[Notices and truncation](/runs#notices-and-truncation)**: every run says why each extraction stopped, with a warning when results were cut short.
+* **[Run errors and retries](/runs#run-errors-and-retries)**: an `errorCode` on failed runs, and one automatic retry for timeouts, navigation and DNS failures.
+* **[Run-time formats](/runs#run-time-formats)**: formats given when starting a run are added to the robot's own.
+* **[Custom JSON Schema](/robot/agent#json-schema)**: fix the exact fields of agent and document extraction results.
+* **[Documents from a URL](/robot/document#documents-from-a-url)**: create, run and update document robots from a public URL.
+
 ## AI-Powered Extraction
 
 Both editions build Extract robots from a plain-English prompt, in different ways:
@@ -133,6 +156,7 @@ Self-hosted Maxun currently does not include a built-in alerting system, so you 
 | Specific data monitoring (Extract)         |      ✅      |            ✅            |
 | Prompt monitoring (AI Extract)             |      ✅      |            ✅            |
 | Website / multiple-page monitoring (Crawl) |      ✅      |            ❌            |
+| Search results monitoring (Search)         |      ✅      |            ❌            |
 | Alerts                                     |      ✅      |            ❌            |
 
 

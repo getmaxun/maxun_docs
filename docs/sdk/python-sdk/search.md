@@ -27,6 +27,24 @@ for item in result.search_data["Search Results"]["results"]:
 | `limit` | `10` | Number of results |
 | `time_range` | any time | Only results from the last `"day"`, `"week"`, `"month"` or `"year"` |
 | `formats` | `["markdown"]` | In scrape mode, what to capture from each result: `markdown`, `html`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage` |
+| `country` | none | (Cloud only) Two-letter ISO 3166-1 alpha-2 country code, e.g. `"us"`, `"de"`, `"gb"` |
+| `lang` | none | (Cloud only) Two-letter ISO 639-1 language code, e.g. `"en"`, `"de"` |
+| `page_options` | none | (Cloud only) In scrape mode, [page options](./sdk-scrape#page-options) for every result, without `mobile` |
+
+### Country, language and page options
+
+:::info Maxun Cloud only
+Country and language filters, page options and the 100-result cap are Maxun Cloud only.
+:::
+
+```python
+robot = await maxun.search(
+    "German AI news", "KI Nachrichten",
+    country="de", lang="de", time_range="week",
+)
+```
+
+`country` and `lang` are sent lowercase in `filters`. `page_options` (sent as `searchConfig.scrapeOptions`) only applies with `mode="scrape"`. Maxun lowers `limit` to at most 100.
 
 ## Search modes
 

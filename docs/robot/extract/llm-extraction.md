@@ -101,6 +101,8 @@ const robot = await maxun.extract('YC companies', 'https://www.ycombinator.com/c
 const result = await robot.run();
 ```
 
+On Maxun Cloud, agents and document extract robots can also take your own [JSON Schema](/robot/agent#json-schema) (Cloud only).
+
 The URL is required. See [Node.js Extract](/sdk/node-sdk/sdk-extract) and [Python Extract](/sdk/python-sdk/sdk-extract).
 
 ## Using with the CLI
