@@ -30,12 +30,12 @@ for (const item of result.searchData['Search Results'].results) {
 | `formats` | `['markdown']` | In scrape mode, what to capture from each result: `markdown`, `html`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage` |
 | `country` | none | (Cloud only) Two-letter ISO 3166-1 alpha-2 country code, e.g. `'us'`, `'de'`, `'gb'` |
 | `lang` | none | (Cloud only) Two-letter ISO 639-1 language code, e.g. `'en'`, `'de'` |
-| `pageOptions` | none | (Cloud only) In scrape mode, [page options](./sdk-scrape#page-options) for every result, without `mobile` |
+| `pageOptions` | none | In scrape mode, [page options](./sdk-scrape#page-options) for every result, without `mobile` |
 
 ### Country, language and page options
 
 :::info Maxun Cloud only
-Country and language filters, page options and the 100-result cap are Maxun Cloud only.
+Country and language filters and the 100-result cap are Maxun Cloud only.
 :::
 
 ```javascript
