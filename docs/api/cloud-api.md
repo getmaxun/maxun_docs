@@ -223,9 +223,9 @@ Robots built in the recorder are created in the dashboard; every other endpoint 
 |---|---|---|
 | `url` | Yes | Page to scrape |
 | `name` | No | Defaults to `Scrape Robot - <hostname>` |
-| `formats` | No | Any of `markdown`, `html`, `rawHtml` (Cloud only), `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
+| `formats` | No | Any of `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
 | `smartQueries` | No | Questions to answer from the page |
-| `scrapeOptions` | No | (Cloud only) How the page is loaded and cleaned: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`. See [Page Options](/robot/scrape#page-options) for limits |
+| `scrapeOptions` | No | How the page is loaded and cleaned: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`. See [Page Options](/robot/scrape#page-options) for limits |
 
 Unknown keys in `scrapeOptions`, or values out of range, return `400` with `error`, `field` and, for unknown keys, `allowedKeys`.
 
