@@ -125,10 +125,7 @@ Cloud is therefore better suited to recurring or production authenticated extrac
 Everything in this section is available on Maxun Cloud only.
 :::
 
-* **[Page options](/robot/scrape#page-options)**: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile` and `blockAds` for scrape, crawl and search robots, in the dashboard, API, SDK and MCP.
-* **[`rawHtml` output and page metadata](/robot/scrape#page-metadata)**: the unprocessed page HTML, plus `statusCode`, `finalUrl`, `title`, `description` and `language` for every page, with retries for `429`/`5xx` responses.
 * **[One-call scrape API](/api/cloud-api#scrape-a-page-in-one-call)**: `POST /api/v1/scrape` returns the data in the response, with an optional `maxAge` cache.
-* **[Crawl options](/robot/crawl#external-links-query-parameters-and-concurrency)**: follow external links, ignore query parameters, and plan-based concurrency; configs are [validated](/robot/crawl#limits-and-validation) with caps of 1000 pages and depth 10.
 * **[Search filters](/robot/search/search-configuration#country-and-language)**: country and language, [page options and concurrency](/robot/search/search-configuration#page-options) in scrape mode, up to 100 results.
 * **[Search monitoring](/monitoring#search-monitoring)**: see which results were added, removed or changed.
 * **[Notices and truncation](/runs#notices-and-truncation)**: every run says why each extraction stopped, with a warning when results were cut short.
