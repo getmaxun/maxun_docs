@@ -26,11 +26,8 @@ Self-hosting gives you complete control over the infrastructure and is ideal whe
 | Search                                    |      ✅      |                ✅               |
 | Monitoring                                |      ✅      |                ✅               |
 | Document extraction                       |      ✅      |                ✅               |
-| Page options (wait, selectors, headers, cookies, mobile, ad blocking) | ✅ | ❌ |
-| `rawHtml` output and page metadata        |      ✅      |                ❌               |
 | One-call scrape API with cache            |      ✅      |                ❌               |
 | Crawl/search validation and server caps   |      ✅      |                ❌               |
-| Crawl external links, query dedupe & concurrency | ✅ | ❌ |
 | Search country & language filters         |      ✅      |                ❌               |
 | Search monitoring                         |      ✅      |                ❌               |
 | Extraction notices & truncation warnings  |      ✅      |                ❌               |
