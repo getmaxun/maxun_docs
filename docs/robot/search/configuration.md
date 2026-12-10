@@ -29,7 +29,7 @@ Configure how your search robot queries and processes search results.
 
 > **Note:** The actual number of results may be lower if fewer results are available for your query.
 
-On Maxun Cloud, `limit` is lowered to at most **100** results, and the API only accepts `provider: "duckduckgo"` (other values, and unknown `searchConfig` keys, are rejected with a `400`).
+On Maxun Cloud, `limit` is lowered to at most **100** results.
 
 ## Search Mode
 
