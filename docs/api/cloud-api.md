@@ -289,8 +289,8 @@ The options marked (Cloud only) and the validation below are Maxun Cloud only.
 | `outputFormats` | | What to capture from each page, from the scrape `formats` list |
 | `allowExternalLinks` | `false` | (Cloud only) Also follow links to other domains |
 | `ignoreQueryParameters` | `false` | (Cloud only) Treat URLs that differ only in their query string as one page |
-| `concurrency` | `3` | (Cloud only) Pages processed in parallel, 1 to 10, capped by your [plan](/robot/crawl#external-links-query-parameters-and-concurrency) when the run starts |
-| `scrapeOptions` | | (Cloud only) [Page options](/robot/scrape#page-options) for every page, without `mobile` |
+| `concurrency` | `3` | Pages processed in parallel, 1 to 10, capped by your [plan](/robot/crawl#external-links-query-parameters-and-concurrency) when the run starts |
+| `scrapeOptions` | | [Page options](/robot/scrape#page-options) for every page, without `mobile` |
 
 `includePaths` and `excludePaths` must be valid regular expressions. Unknown `crawlConfig` keys return `400` with the list of `allowedKeys`.
 
@@ -312,8 +312,8 @@ The options marked (Cloud only) and the validation below are Maxun Cloud only.
 | `filters.country` | | (Cloud only) ISO 3166-1 alpha-2 country code, e.g. `"us"` |
 | `filters.lang` | | (Cloud only) ISO 639-1 language code, e.g. `"en"` |
 | `outputFormats` | | In scrape mode, what to capture from each result |
-| `scrapeOptions` | | (Cloud only) In scrape mode, [page options](/robot/scrape#page-options) for every result, without `mobile` |
-| `concurrency` | `3` | (Cloud only) In scrape mode, result pages scraped in parallel, 1 to 10, capped by your plan |
+| `scrapeOptions` | | In scrape mode, [page options](/robot/scrape#page-options) for every result, without `mobile` |
+| `concurrency` | `3` | In scrape mode, result pages scraped in parallel, 1 to 10, capped by your plan |
 
 Unknown `searchConfig` or `filters` keys return `400` with the list of `allowedKeys`.
 
@@ -339,7 +339,7 @@ curl -X POST https://app.maxun.dev/api/v1/robots/document-extract \
 
 ### Update, duplicate and delete
 
-- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `smartQueries` and (Cloud only) `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones.
+- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `smartQueries` and `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones.
 - **`POST /robots/{id}/duplicate`** with `url` (and optionally `name`) copies a robot onto a new URL. The schedule and webhooks are not copied.
 - **`DELETE /robots/{id}`** deletes the robot and its runs. Cancel queued or running runs first.
 
@@ -580,8 +580,8 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
 | `data.documentData` | Fields from a document extract robot |
 | `isTruncated`, `notices` | (Cloud only) Why each extraction stopped. See [Notices and Truncation](/runs#notices-and-truncation) |
 | `error`, `errorCode` | For failed runs, the reason (last log line) and (Cloud only) a code such as `timeout` or `blocked`. See [Run Errors and Retries](/runs#run-errors-and-retries) |
-| `data.rawHtml` | (Cloud only) The page's full HTML without cleaning |
-| `data.metadata` | (Cloud only) A scrape's `statusCode`, `finalUrl`, `title`, `description` and `language`. Crawl pages and search results carry their own `metadata` |
+| `data.rawHtml` | The page's full HTML without cleaning |
+| `data.metadata` | A scrape's `statusCode`, `finalUrl`, `title`, `description` and `language`. Crawl pages and search results carry their own `metadata` |
 
 ### List, cancel and delete runs
 
