@@ -29,7 +29,7 @@ Choose what you want back with `formats`. The default is `["markdown"]`.
 |---|---|---|
 | `markdown` | `result.markdown` | The page as clean Markdown, ready for an LLM |
 | `html` | `result.html` | The page's HTML, cleaned |
-| `rawHtml` | `result.raw_html` | (Cloud only) The page's full HTML without any cleaning |
+| `rawHtml` | `result.raw_html` | The page's full HTML without any cleaning |
 | `text` | `result.text` | The page's visible text |
 | `links` | `result.links` | Every link on the page |
 | `summary` | `result.summary` | An AI-written summary of the page |
@@ -100,14 +100,10 @@ print(result.smart_query_result)
 | `formats` | `["markdown"]` | Output formats (see above) |
 | `smart_queries` | none | A question an LLM answers about the page on every run |
 | `monitor` | `False` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
-| `page_options` | none | (Cloud only) How the page is loaded and cleaned. See [Page options](#page-options) |
+| `page_options` | none | How the page is loaded and cleaned. See [Page options](#page-options) |
 | `llm_provider`, `llm_model`, `llm_api_key`, `llm_base_url` | none | Self-hosted Maxun only, see below |
 
 ## Page options
-
-:::info Maxun Cloud only
-Page options are available on Maxun Cloud only.
-:::
 
 `page_options` controls how the page is loaded and cleaned. Pass a `ScrapePageOptions`, or a dict with snake_case or camelCase keys. It is sent to Maxun as `scrapeOptions`. Leave an option out to keep the default.
 
