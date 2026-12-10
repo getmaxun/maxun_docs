@@ -113,10 +113,6 @@ When enabled, the crawler respects robots.txt directives. Recommended for ethica
 
 ### External Links, Query Parameters and Concurrency
 
-:::info Maxun Cloud only
-These crawl options are available on Maxun Cloud only.
-:::
-
 | Option | Dashboard | Default | Description |
 |---|---|---|---|
 | `allowExternalLinks` | Follow external links | `false` | Also follow links to other websites. The crawl is still bounded by the page limit, max depth and `robots.txt` |
@@ -137,9 +133,6 @@ These crawl options are available on Maxun Cloud only.
 
 ### Page Options
 
-:::info Maxun Cloud only
-Page options for crawled pages are available on Maxun Cloud only.
-:::
 
 Set how every crawled page is loaded and cleaned in the **Page Configuration** section of the dashboard, or with `crawlConfig.scrapeOptions` in the API (`pageOptions` / `page_options` in the SDKs). The options are the same as for [Scrape](/robot/scrape#page-options) (`onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `blockAds`), except `mobile`.
 
