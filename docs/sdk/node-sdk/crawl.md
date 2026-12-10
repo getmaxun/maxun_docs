@@ -40,10 +40,6 @@ Every option has a sensible default, so a name and a URL are enough to start.
 
 ### Page options
 
-:::info Maxun Cloud only
-Page options, the `rawHtml` format and the server caps are Maxun Cloud only.
-:::
-
 `pageOptions` sets how every crawled page is loaded and cleaned. It takes the same keys as [scrape page options](./sdk-scrape#page-options), except `mobile`, and is sent as `crawlConfig.scrapeOptions`. The `rawHtml` format returns each page's full HTML without cleaning.
 
 ```javascript
