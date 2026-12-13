@@ -25,7 +25,7 @@ Convert any webpage into clean HTML, LLM-ready Markdown, text, links, AI summari
 |---|---|
 | `markdown`  | The page as clean Markdown, ready for an LLM |
 | `html`  | The page's HTML, cleaned |
-| `rawHtml` | The page's full HTML without any cleaning (Cloud only) |
+| `rawHtml` | The page's full HTML without any cleaning |
 | `text`  | The page's visible text |
 | `links`  | Every link on the page |
 | `summary` | An AI-written summary of the page |
