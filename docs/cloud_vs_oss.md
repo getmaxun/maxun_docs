@@ -123,7 +123,7 @@ Everything in this section is available on Maxun Cloud only.
 :::
 
 * **[One-call scrape API](/api/cloud-api#scrape-a-page-in-one-call)**: `POST /api/v1/scrape` returns the data in the response, with an optional `maxAge` cache.
-* **[Search filters](/robot/search/search-configuration#country-and-language)**: country and language, [page options and concurrency](/robot/search/search-configuration#page-options) in scrape mode, up to 100 results.
+* **[Search filters](/robot/search/search-configuration#country-and-language)**: country and language, [concurrency](/robot/search/search-configuration#page-options) in scrape mode, up to 100 results.
 * **[Search monitoring](/monitoring#search-monitoring)**: see which results were added, removed or changed.
 * **[Notices and truncation](/runs#notices-and-truncation)**: every run says why each extraction stopped, with a warning when results were cut short.
 * **[Run errors and retries](/runs#run-errors-and-retries)**: an `errorCode` on failed runs, and one automatic retry for timeouts, navigation and DNS failures.

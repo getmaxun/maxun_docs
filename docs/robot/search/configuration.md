@@ -82,15 +82,15 @@ Codes are case-insensitive and stored lowercase. Any other value is rejected wit
 
 ## Page Options
 
-:::info Maxun Cloud only
-Page options and concurrency for search are available on Maxun Cloud only.
+:::info
+Page options for search are available on self-hosted Maxun and Maxun Cloud. `concurrency` and the per-result `metadata` object are available on Maxun Cloud only.
 :::
 
 In **scrape mode**, every result page can be loaded and cleaned with the same options as [Scrape](/robot/scrape#page-options) (`onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `blockAds`; not `mobile`), sent as `searchConfig.scrapeOptions` (`pageOptions` / `page_options` in the SDKs).
 
 `concurrency` sets how many result pages are scraped in parallel: 1 to 10, default 3, capped by your plan when the run starts (see the [plan limits](/robot/crawl#external-links-query-parameters-and-concurrency)).
 
-Each scraped result page also has a `metadata` object (`statusCode`, `finalUrl`, `title`, `description`, `language`), and the `rawHtml` output format is available.
+The `rawHtml` output format is available for scraped result pages. On Maxun Cloud, each scraped result page also has a `metadata` object (`statusCode`, `finalUrl`, `title`, `description`, `language`).
 
 ## Example Configurations
 

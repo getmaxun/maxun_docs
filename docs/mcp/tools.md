@@ -80,27 +80,19 @@ Tools wait for the run to finish and return the data. Crawls and large extractio
 
 ### `maxun_scrape`
 
-:::info Maxun Cloud only
-The `scrape_options` parameter and the `rawHtml` format are Maxun Cloud only.
-:::
-
 Scrapes a single page. Returns the page content as text blocks your AI client can read directly, plus any links, screenshots and smart-query answers.
 
 | Parameter | Required | Description |
 |---|---|---|
 | `url` | Yes | The page to scrape |
-| `formats` | No | Any of `markdown`, `html`, `rawHtml` (Cloud only), `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
+| `formats` | No | Any of `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
 | `smart_queries` | No | Questions to answer from the page, e.g. `"What is the price of the Pro plan?"` |
-| `scrape_options` | No | (Cloud only) [Page options](/robot/scrape#page-options) as an object with camelCase keys: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds` |
+| `scrape_options` | No | [Page options](/robot/scrape#page-options) as an object with camelCase keys: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds` |
 | `robot_name` | No | Name for the saved robot |
 
 On self-hosted Maxun, `summary` and `smart_queries` need an [LLM configured for the MCP server](/mcp/setup#4-optional-configure-an-llm).
 
 ### `maxun_crawl`
-
-:::info Maxun Cloud only
-The parameters marked (Cloud only) are Maxun Cloud only.
-:::
 
 Crawls a website from a start URL and returns every page it finds.
 
@@ -115,11 +107,11 @@ Crawls a website from a start URL and returns every page it finds.
 | `use_sitemap` | No | Find pages from `sitemap.xml` (default `true`) |
 | `follow_links` | No | Find pages by following links (default `true`) |
 | `respect_robots` | No | Obey `robots.txt` (default `true`) |
-| `allow_external_links` | No | (Cloud only) Also follow links to other domains (default `false`) |
-| `ignore_query_parameters` | No | (Cloud only) Treat URLs that differ only in their query string as one page (default `false`) |
-| `concurrency` | No | (Cloud only) Pages crawled in parallel, 1 to 10 (default 3), capped by your plan |
+| `allow_external_links` | No | Also follow links to other domains (default `false`) |
+| `ignore_query_parameters` | No | Treat URLs that differ only in their query string as one page (default `false`) |
+| `concurrency` | No | Pages crawled in parallel, 1 to 10 (default 3). On Maxun Cloud, capped by your plan |
 | `formats` | No | Output formats per page. Default `["markdown"]` |
-| `scrape_options` | No | (Cloud only) Page options for every page, without `mobile` |
+| `scrape_options` | No | Page options for every page, without `mobile` |
 | `wait` | No | Wait for the crawl to finish (default `true`). See [Long-running work](#long-running-work) |
 | `robot_name` | No | Name for the saved robot |
 
@@ -142,7 +134,7 @@ Searches the web.
 | `country` | No | (Cloud only) Two-letter ISO 3166-1 alpha-2 country code, e.g. `us`, `de`, `gb` |
 | `lang` | No | (Cloud only) Two-letter ISO 639-1 language code, e.g. `en`, `de` |
 | `formats` | No | In `scrape` mode, output formats per result. Default `["markdown"]` |
-| `scrape_options` | No | (Cloud only) In `scrape` mode, page options for every result, without `mobile` |
+| `scrape_options` | No | In `scrape` mode, page options for every result, without `mobile` |
 | `concurrency` | No | (Cloud only) In `scrape` mode, result pages scraped in parallel, 1 to 10 (default 3), capped by your plan |
 | `robot_name` | No | Name for the saved robot |
 

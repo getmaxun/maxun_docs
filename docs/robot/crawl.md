@@ -119,7 +119,7 @@ When enabled, the crawler respects robots.txt directives. Recommended for ethica
 | `ignoreQueryParameters` | Ignore query parameters | `false` | Treat URLs that differ only in their query string (`?a=1`, `?a=2`) as the same page |
 | `concurrency` | Concurrency | `3` | Pages processed in parallel, from 1 to 10 |
 
-`concurrency` is capped by your plan when a run starts, and the dashboard field only offers values up to your plan's limit:
+On self-hosted Maxun, any value from 1 to 10 can be used. On Maxun Cloud, `concurrency` is capped by your plan when a run starts, and the dashboard field only offers values up to your plan's limit:
 
 | Plan | Max concurrency |
 |---|---|
@@ -136,7 +136,7 @@ When enabled, the crawler respects robots.txt directives. Recommended for ethica
 
 Set how every crawled page is loaded and cleaned in the **Page Configuration** section of the dashboard, or with `crawlConfig.scrapeOptions` in the API (`pageOptions` / `page_options` in the SDKs). The options are the same as for [Scrape](/robot/scrape#page-options) (`onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `blockAds`), except `mobile`.
 
-The `rawHtml` output format (the full page HTML without cleaning) is also available for crawl pages on Maxun Cloud.
+The `rawHtml` output format (the full page HTML without cleaning) is also available for crawl pages.
 
 ### Page Metadata
 
