@@ -37,6 +37,22 @@ Every option has a sensible default, so a name and a URL are enough to start.
 | `formats` | `["markdown"]` | What to capture from each page: `markdown`, `html`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage` |
 | `monitor` | `False` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
 
+### Page options
+
+`page_options` sets how every crawled page is loaded and cleaned. Pass a `PageOptions` or a dict; it takes the same keys as [scrape page options](./sdk-scrape#page-options), except `mobile`, and is sent as `crawlConfig.scrapeOptions`. The `rawHtml` format returns each page's full HTML without cleaning, as `page["rawHtml"]`.
+
+```python
+from maxun import PageOptions
+
+robot = await maxun.crawl(
+    "Docs", "https://docs.example.com", limit=20,
+    formats=["markdown", "rawHtml"],
+    page_options=PageOptions(include_tags=["article"], timeout=20000),
+)
+```
+
+Maxun lowers `limit` to at most 1000 and `max_depth` to at most 10.
+
 ```python
 robot = await maxun.crawl(
     "Docs guides",

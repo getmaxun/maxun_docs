@@ -87,6 +87,25 @@ result = await robot.run(timeout=600)                            # stop waiting 
 
 With `timeout`, the run keeps going on Maxun after `run()` stops waiting. Read it later with `get_latest_run()`.
 
+On Maxun Cloud, `formats` are added to the robot's own formats, and document robots also take `document_url` to read a different document on one run (Cloud only).
+
+### Truncated results
+
+:::info Maxun Cloud only
+`is_truncated` and `notices` are filled on Maxun Cloud only.
+:::
+
+Every result has `is_truncated` and `notices`. `notices` says why each list, crawl or search step stopped (`stopReason` and `itemsCollected`); `is_truncated` is `True` when one of them stopped before the source ran out for a reason other than your own limit. See [Notices and Truncation](/runs#notices-and-truncation).
+
+```python
+result = await robot.run()
+if result.is_truncated:
+    for notice in result.notices:
+        print(notice["action"], notice["stopReason"], notice["itemsCollected"])
+```
+
+They default to `False` and `[]`, and also work on stored runs (`run.is_truncated`, `run.notices`).
+
 ## Run history
 
 ```python

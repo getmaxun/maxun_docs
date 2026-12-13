@@ -79,6 +79,19 @@ const robot = await maxun.documents.extract('Invoice reader', data, 'Invoice num
 });
 ```
 
+### From a URL
+
+:::info Maxun Cloud only
+Reading documents from a URL is available on Maxun Cloud only.
+:::
+
+Pass a public `http(s)://` URL instead of a path and Maxun downloads the document (up to 10 MB, public addresses only):
+
+```javascript
+const robot = await maxun.documents.extract('Invoice', 'https://example.com/invoice.pdf', 'Total and due date');
+const parsed = await maxun.documents.parse('Report', 'https://example.com/report.pdf');
+```
+
 ## Running again
 
 A document robot keeps its file, so you can run it again later. Find it by name:
@@ -89,6 +102,19 @@ const result = await robot.run();
 ```
 
 List all document robots with `await maxun.documents.list()`.
+
+### Another document, or a new stored one
+
+:::info Maxun Cloud only
+`documentUrl` and `replaceDocument()` are available on Maxun Cloud only.
+:::
+
+```javascript
+await robot.run({ documentUrl: 'https://example.com/another-invoice.pdf' }); // this run only
+await robot.replaceDocument('./new-invoice.pdf');  // a path, a Buffer or an http(s) URL; later runs use it
+```
+
+`replaceDocument()` works on document extract and parse robots and returns `{ documentFileName, message }`. See [Documents from a URL](/robot/document#documents-from-a-url).
 
 :::note
 Document robot names must be unique. Creating one with a name that already exists throws `ConflictError`.

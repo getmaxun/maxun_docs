@@ -38,6 +38,20 @@ Every option has a sensible default, so a name and a URL are enough to start.
 | `formats` | `['markdown']` | What to capture from each page: `markdown`, `html`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage` |
 | `monitor` | `false` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
 
+### Page options
+
+`pageOptions` sets how every crawled page is loaded and cleaned. It takes the same keys as [scrape page options](./sdk-scrape#page-options), except `mobile`, and is sent as `crawlConfig.scrapeOptions`. The `rawHtml` format returns each page's full HTML without cleaning.
+
+```javascript
+const robot = await maxun.crawl('Docs', 'https://docs.example.com', {
+  limit: 100,
+  formats: ['markdown', 'rawHtml'],
+  pageOptions: { onlyMainContent: true, excludeTags: ['nav'], blockAds: true },
+});
+```
+
+Maxun lowers `limit` to at most 1000 and `maxDepth` to at most 10.
+
 ```javascript
 const robot = await maxun.crawl('Docs guides', 'https://docs.example.com', {
   limit: 100,

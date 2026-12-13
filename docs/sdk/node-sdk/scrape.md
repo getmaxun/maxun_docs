@@ -30,7 +30,8 @@ Choose what you want back with `formats`. The default is `['markdown']`.
 | Format | Read it from | What you get |
 |---|---|---|
 | `markdown` | `result.markdown` | The page as clean Markdown, ready for an LLM |
-| `html` | `result.html` | The page's HTML |
+| `html` | `result.html` | The page's HTML, cleaned |
+| `rawHtml` | `result.rawHtml` | The page's full HTML without any cleaning |
 | `text` | `result.text` | The page's visible text |
 | `links` | `result.links` | Every link on the page |
 | `summary` | `result.summary` | An AI-written summary of the page |
@@ -108,7 +109,44 @@ console.log(result.smartQueryResult);
 | `formats` | `['markdown']` | Output formats (see above) |
 | `smartQueries` | none | A question an LLM answers about the page on every run |
 | `monitor` | `false` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
+| `pageOptions` | none | How the page is loaded and cleaned. See [Page options](#page-options) |
 | `llmProvider`, `llmModel`, `llmApiKey`, `llmBaseUrl` | none | Self-hosted Maxun only, see below |
+
+## Page options
+
+`pageOptions` controls how the page is loaded and cleaned. It is sent to Maxun as `scrapeOptions`. Leave an option out to keep the default.
+
+```javascript
+const robot = await maxun.scrape('Pricing', 'https://example.com/pricing', {
+  formats: ['markdown', 'rawHtml'],
+  pageOptions: {
+    onlyMainContent: false,
+    waitForSelector: '#prices',
+    timeout: 60000,
+    excludeTags: ['.cookie-banner'],
+    headers: { 'Accept-Language': 'de-DE' },
+    cookies: [{ name: 'session', value: 'abc' }],
+    mobile: true,
+    blockAds: true,
+  },
+});
+
+await robot.update({ pageOptions: { waitFor: 2000 } }); // change later; null clears them
+```
+
+| Option | Description | Limits |
+|---|---|---|
+| `onlyMainContent` | Keep only the main content (default `true`) | |
+| `waitFor` | Extra milliseconds to wait once the page is ready | 0 to 60000 |
+| `waitForSelector` | CSS selector to wait for | Up to 500 characters |
+| `timeout` | Navigation timeout in milliseconds (default 30000) | 1000 to 120000 |
+| `includeTags` / `excludeTags` | CSS selectors to keep only / remove before `html` and `markdown` are built | Up to 50 each, 500 characters each |
+| `headers` | Extra HTTP headers | Up to 50, values up to 4096 characters; not `Host`, `Content-Length` or `Cookie` |
+| `cookies` | `{ name, value, domain?, path? }`; `domain` defaults to the page's host | Up to 100 |
+| `blockAds` | Block requests to common ad and tracker hosts | |
+| `mobile` | Phone viewport and user agent (scrape only) | |
+
+The SDK checks these before sending anything; unknown keys throw a `TypeError`. See [Scrape](/robot/scrape#page-options) for details.
 
 ## Running a scrape robot
 

@@ -24,13 +24,42 @@ Convert any webpage into clean HTML, LLM-ready Markdown, text, links, AI summari
 | Format |  What you get |
 |---|---|
 | `markdown`  | The page as clean Markdown, ready for an LLM |
-| `html`  | The page's HTML |
+| `html`  | The page's HTML, cleaned |
+| `rawHtml` | The page's full HTML without any cleaning (Cloud only) |
 | `text`  | The page's visible text |
 | `links`  | Every link on the page |
 | `summary` | An AI-written summary of the page |
 | `screenshot-visible`  | A screenshot of the visible part of the page |
 | `screenshot-fullpage`| A screenshot of the whole page |
 
+### Page Metadata
+
+:::info Maxun Cloud only
+Page metadata, the navigation retry and the `http_error` notice are available on Maxun Cloud only.
+:::
+
+A scrape result also includes the page's `metadata`: `statusCode`, `finalUrl` (after redirects), `title`, `description` and `language`. If the page answers with a `429` or `5xx` status, Maxun retries the navigation up to two times before keeping what it got; a final status of `400` or above is reported as an `http_error` notice on the run (see [Runs](/runs#notices-and-truncation)).
+
+
+## Page Options
+
+
+Control how the page is loaded and cleaned. In the dashboard, open the **Configuration** section when you create or edit a scrape robot. In the API, SDK and MCP they are sent as `scrapeOptions` (`pageOptions` / `page_options` in the SDKs). Leave an option out to keep the default behaviour.
+
+| Option | Dashboard | Description | Limits |
+|---|---|---|---|
+| `onlyMainContent` | Only main content | Keep only the page's main content. Set `false` to keep headers, navs and footers | Default `true` |
+| `waitFor` | Wait for (ms) | Extra milliseconds to wait after the page is ready | 0 to 60000 |
+| `waitForSelector` | Wait for selector | CSS selector that must appear before the page is captured | Up to 500 characters |
+| `timeout` | Timeout (ms) | Navigation timeout in milliseconds | 1000 to 120000, default 30000 |
+| `includeTags` | Include selectors | CSS selectors; only these elements are kept for `html` and `markdown` | Up to 50, 500 characters each |
+| `excludeTags` | Exclude selectors | CSS selectors removed before converting | Up to 50, 500 characters each |
+| `headers` | Headers | Extra HTTP headers. `Host`, `Content-Length` and `Cookie` are not allowed (use `cookies`) | Up to 50, values up to 4096 characters |
+| `cookies` | Cookies | `{ name, value, domain?, path? }` set before the page loads. `domain` defaults to the page's host | Up to 100 |
+| `mobile` | Mobile | Load the page with a mobile viewport (390x844) and a mobile user agent | Scrape only |
+| `blockAds` | Block ads | Block requests to common ad and tracker hosts | |
+
+[Crawl](/robot/crawl#page-options) and [Search](/robot/search/search-configuration#page-options) robots accept the same options for every page, except `mobile`. Unknown keys and out-of-range values are rejected with a `400` by the API.
 
 ## When to Use Scrape
 - Fast content extraction  
@@ -97,6 +126,14 @@ async with Maxun() as maxun:
 
   </TabItem>
 </Tabs>
+
+## One-call Scrape API
+
+:::info Maxun Cloud only
+The one-call scrape endpoint is available on Maxun Cloud only.
+:::
+
+`POST /api/v1/scrape` scrapes a page and returns the data in the same response, with an optional cache (`maxAge`). See [Scrape a page in one call](/api/cloud-api#scrape-a-page-in-one-call).
 
 ## Using with CLI
 

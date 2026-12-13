@@ -111,6 +111,52 @@ Choose how broadly the robot should crawl from your starting URL:
 ### Robots.txt Compliance
 When enabled, the crawler respects robots.txt directives. Recommended for ethical crawling of third-party websites. By default enabled.
 
+### External Links, Query Parameters and Concurrency
+
+| Option | Dashboard | Default | Description |
+|---|---|---|---|
+| `allowExternalLinks` | Follow external links | `false` | Also follow links to other websites. The crawl is still bounded by the page limit, max depth and `robots.txt` |
+| `ignoreQueryParameters` | Ignore query parameters | `false` | Treat URLs that differ only in their query string (`?a=1`, `?a=2`) as the same page |
+| `concurrency` | Concurrency | `3` | Pages processed in parallel, from 1 to 10 |
+
+`concurrency` is capped by your plan when a run starts, and the dashboard field only offers values up to your plan's limit:
+
+| Plan | Max concurrency |
+|---|---|
+| None | 1 |
+| Trial | 2 |
+| Pay as you go | 3 |
+| Starter | 3 |
+| Growth | 5 |
+| Pro | 8 |
+| Elite | 10 |
+
+### Page Options
+
+
+Set how every crawled page is loaded and cleaned in the **Page Configuration** section of the dashboard, or with `crawlConfig.scrapeOptions` in the API (`pageOptions` / `page_options` in the SDKs). The options are the same as for [Scrape](/robot/scrape#page-options) (`onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `blockAds`), except `mobile`.
+
+The `rawHtml` output format (the full page HTML without cleaning) is also available for crawl pages on Maxun Cloud.
+
+### Page Metadata
+
+:::info Maxun Cloud only
+Per-page metadata and the navigation retry are available on Maxun Cloud only.
+:::
+
+Each crawled page has a `metadata` object with `statusCode`, `finalUrl`, `title`, `description` and `language`. Pages that answer `429` or `5xx` are retried up to two times; a final status of `400` or above keeps the page's content and adds an `http_error` [notice](/runs#notices-and-truncation) to the run.
+
+### Limits and Validation
+
+:::info Maxun Cloud only
+Server-side validation of crawl configs applies to Maxun Cloud.
+:::
+
+- Defaults: `mode: "domain"`, `limit: 50`, `maxDepth: 3`, `useSitemap`, `followLinks` and `respectRobots` on.
+- `limit` is lowered to at most **1000** pages and `maxDepth` to at most **10**.
+- `includePaths` and `excludePaths` must be valid regular expressions (up to 100 patterns, 500 characters each). The API rejects an invalid pattern with a `400`; the dashboard keeps accepting it and matches it as plain text.
+- The API rejects unknown `crawlConfig` keys with a `400` that lists the allowed keys.
+
 ## Example Configurations
 
 **Simple Blog Crawl**
