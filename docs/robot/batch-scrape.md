@@ -30,13 +30,14 @@ Duplicate URLs are removed, and every URL is checked before the run starts. Entr
 ## Creating a Batch Robot
 
 1. In the dashboard, click **Create Robot** and open the **Batch** tab (next to **Scrape**).
-2. Paste your URLs into the box, one per line. Commas and spaces also separate URLs. The box shows how many URLs it found and flags any entry that isn't a valid URL.
+2. Paste your URLs into the box, one per line, up to 1000. Commas and spaces also separate URLs. The box shows how many URLs it found, how many duplicates it skipped, and flags any entry that isn't a valid URL.
 3. Choose the **output formats**.
-4. Set how many pages are scraped **at a time** (concurrency).
-5. Optionally give the robot a name. If you leave it blank, it is named after the first page's address.
-6. Click **Create**, then run the robot from the **Robots** page.
+4. Optionally give the robot a name. If you leave it blank, it is named after the first page's address.
+5. Under **Options**, set the **Concurrency** (pages scraped at the same time) and turn on **Respect robots.txt** if you want it.
+6. Under **Page Configuration**, set any [page options](#page-options).
+7. Click **Create robot**, then run the robot from the **Robots** page.
 
-To change the list later, open the robot's **Edit** page. You can edit its URLs and output formats there.
+To change a batch robot later, open its **Edit** page. You can change its URLs, output formats, concurrency, **Respect robots.txt** and page options there.
 
 ### Output Formats
 
@@ -57,13 +58,13 @@ The formats are the same as for [Scrape](/robot/scrape#output-formats):
 
 Page options control how every page in the batch is loaded and cleaned. They are the same as for [Scrape](/robot/scrape#page-options), including `mobile`: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile` and `blockAds`.
 
-Set them with `scrapeOptions` in the [API](/api/cloud-api#batch-scrape) and the Node SDK (`scrape_options` in the Python SDK). The dashboard's batch form doesn't have page options yet, so a batch robot created there uses the defaults.
+In the dashboard, set them in the **Page Configuration** section when you create or edit a batch robot. In the [API](/api/cloud-api#batch-scrape) and the Node SDK they are sent as `scrapeOptions` (`scrape_options` in the Python SDK).
 
 ### Concurrency
 
 Concurrency is the number of pages scraped at the same time, from 1 to 10. The default is 3. A higher value finishes the batch sooner.
 
-Concurrency is capped by your plan when the run starts. If you ask for more than your plan allows, the run uses your plan's limit:
+Concurrency is capped by your plan. The dashboard's **Concurrency** field only offers values up to your plan's limit, and if the API asks for more, the run uses your plan's limit:
 
 | Plan | Max concurrency |
 |---|---|
@@ -79,11 +80,23 @@ Concurrency is capped by your plan when the run starts. If you ask for more than
 
 With `respectRobots: true`, Maxun reads each site's `robots.txt` before scraping and skips the URLs it disallows, including pages that redirect to a disallowed URL. Skipped pages are listed as robots-blocked in the run's errors and are not charged.
 
-`respectRobots` is off by default for batch scrapes, because you chose the URLs yourself. Set it in the [API](/api/cloud-api#batch-scrape) or the SDKs.
+It is off by default for batch scrapes, because you chose the URLs yourself. Turn on **Respect robots.txt** under **Options** in the dashboard, or send `respectRobots: true` in the [API](/api/cloud-api#batch-scrape) (`respect_robots=True` in the Python SDK).
 
 ## Run Results
 
-A batch run returns one entry per URL that was scraped, in the order the pages finished. In the dashboard, the run page shows them under **Batch Results**, with each page's content and screenshots.
+In the dashboard, a batch run's page has a **Batch Summary** table with one row per URL from your list: its outcome, HTTP status code, error code and the credits it used, with counts of each outcome above the table. Click a scraped row to open that page's content (every format, including raw HTML and screenshots) in the page viewer below.
+
+| Outcome | Meaning | Charged |
+|---|---|---|
+| **Scraped** | The page loaded | Yes |
+| **HTTP error** | The page loaded but answered with status `400` or above | No |
+| **Blocked by site** | The page showed a bot wall or CAPTCHA instead of its content | No |
+| **Failed** | The page could not be loaded | No |
+| **Timed out** | The page ran out of time | No |
+| **Skipped** | Not a valid web page URL, or a link to a file | No |
+| **Disallowed by robots.txt** | Skipped because of [Respect robots.txt](#respect-robotstxt) | No |
+
+Through the API and SDKs, the scraped pages are returned in the order they finished.
 
 Each page has the formats you asked for plus a `metadata` object:
 

@@ -9,7 +9,7 @@ sidebar_position: 4.5
 # Batch Scrape
 
 :::info Maxun Cloud only
-Batch Scrape is available on Maxun Cloud only.
+Batch Scrape is available on Maxun Cloud only. Against a self-hosted server, every batch scrape method throws `CloudOnlyError` before sending anything.
 :::
 
 A batch scrape takes a list of URLs you already have and scrapes every one of them in a single job, several pages at a time. Each page comes back in the formats you ask for, like a [scrape robot](./sdk-scrape). See [Batch Scrape](/robot/batch-scrape) for billing and limits.
