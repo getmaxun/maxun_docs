@@ -1,7 +1,7 @@
 ---
 id: cloud-api
 title: "Cloud API: Robots, Agents, Runs, Schedules, Monitoring & Webhooks"
-description: "The Maxun Cloud REST API (v1): create robots and agents, run and schedule them, monitor changes and manage webhooks."
+description: "The Maxun Cloud REST API (v1): create robots and agents, run and schedule them, batch scrape URL lists, monitor changes and manage webhooks."
 sidebar_label: "Cloud API"
 sidebar_position: 2
 toc_max_heading_level: 3
@@ -25,6 +25,7 @@ From October 2026, the original `/api/robots` API is deprecated on Maxun Cloud. 
   { title: 'Robot', href: '#robots', description: 'Scrape, crawl, search and document robots',  },
   { title: 'Agent', href: '#agents', description: 'Web extraction agents using prompts with AI' },
   { title: 'Run', href: '#runs', description: 'Fetch data collected by robots & agents' },
+  { title: 'Batch Scrape', href: '#batch-scrape', description: 'Scrape up to 1000 URLs in one job (Cloud only)' },
   { title: 'Schedule', href: '#schedules', description: 'Extract data on a schedule', },
   { title: 'Monitor', href: '#monitoring', description: 'Detect websites changes and get alerts', },
   { title: 'Webhooks', href: '#webhooks', description: 'Get notified when runs finish', },
@@ -578,6 +579,7 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
 | `data.markdown` … `data.summary` | Page content in the formats you asked for |
 | `data.promptResult` | Answers to a scrape robot's `smartQueries` |
 | `data.documentData` | Fields from a document extract robot |
+| `data.batchScrapeData` | (Cloud only) For [batch scrape](#batch-scrape) runs, `{ data, errors, robotsBlocked }` as in the batch endpoints; `null` for other robots |
 | `isTruncated`, `notices` | (Cloud only) Why each extraction stopped. See [Notices and Truncation](/runs#notices-and-truncation) |
 | `error`, `errorCode` | For failed runs, the reason (last log line) and (Cloud only) a code such as `timeout` or `blocked`. See [Run Errors and Retries](/runs#run-errors-and-retries) |
 | `data.rawHtml` | The page's full HTML without cleaning |
@@ -589,6 +591,292 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
 - **`GET /runs/active`** lists queued and running runs.
 - **`POST /runs/{runId}/cancel`** stops a queued or running run.
 - **`DELETE /runs/{runId}`** deletes a finished run.
+
+## Batch Scrape
+
+:::info Maxun Cloud only
+Batch Scrape is available on Maxun Cloud only.
+:::
+
+Scrape a list of up to 1000 URLs in one job. The job runs in the background: poll it for pages as they finish, or get each page by [webhook](/api/webhooks#batch-scrape-webhooks). See [Batch Scrape](/robot/batch-scrape) for how batches work and how they are billed.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/batch/scrape` | Start a batch scrape |
+| `GET` | `/batch/scrape/{id}` | Get its status and a page of results |
+| `GET` | `/batch/scrape/{id}/errors` | Get the URLs that could not be scraped |
+| `DELETE` | `/batch/scrape/{id}` | Cancel it |
+
+Batch responses are flat: fields such as `id`, `status` and `data` sit at the top level, not inside a `data` wrapper. Each job runs on its own robot, which doesn't appear in your robot list. Starting a job needs a role that can create and update robots, and counts against the Crawl, Extract and Agent [rate limit](#rate-limits).
+
+### Start a batch scrape
+
+`POST /batch/scrape`
+
+| Field | Required | Description |
+|---|---|---|
+| `urls` | Yes | URLs to scrape, at most 1000 after duplicates are removed |
+| `formats` | No | `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
+| `scrapeOptions` | No | [Page options](/robot/scrape#page-options) for every page: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds` |
+| `concurrency` | No | Pages scraped at the same time, 1 to 10. Default `3`, capped by your [plan](/robot/batch-scrape#concurrency). `maxConcurrency` is accepted as an alias; sending both with different values is a `400` |
+| `respectRobots` | No | Skip URLs disallowed by each site's `robots.txt`. Default `false` |
+| `ignoreInvalidURLs` | No | Drop invalid URLs and start with the rest, listing them in `invalidURLs`. Default `true`. With `false`, any invalid URL rejects the request |
+| `name` | No | A name for the job, up to 200 characters. Defaults to one built from the first URL |
+| `webhook` | No | A URL, or an object (below), to notify as the job runs |
+
+`webhook` as an object:
+
+| Field | Required | Description |
+|---|---|---|
+| `url` | Yes | A public `http` or `https` URL, up to 2048 characters |
+| `headers` | No | Extra headers sent with every delivery, up to 50. `X-Maxun-*`, `Content-Type`, `Content-Length` and `Host` can't be set |
+| `metadata` | No | An object, up to 10KB, sent back as `metadata` in every event |
+| `events` | No | Which events to send: any of `started`, `page`, `completed`, `failed`. Default all four |
+| `secret` | No | 16 to 256 characters, used to [sign](/api/webhooks#verifying-the-signature) deliveries. Without it, your API key is used |
+
+Unknown keys, in the body or in `webhook`, are rejected with a `400` that lists `allowedKeys`.
+
+<Tabs groupId="lang" queryString>
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST https://app.maxun.dev/api/v1/batch/scrape \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "urls": ["https://example.com/products/1", "https://example.com/products/2", "not a url"],
+    "formats": ["markdown", "links"],
+    "scrapeOptions": { "onlyMainContent": true, "blockAds": true },
+    "concurrency": 5,
+    "webhook": {
+      "url": "https://example.com/hooks/maxun",
+      "events": ["page", "completed", "failed"],
+      "metadata": { "batch": "products" },
+      "secret": "a-long-random-webhook-secret"
+    }
+  }'
+```
+
+  </TabItem>
+  <TabItem value="js" label="JavaScript">
+
+```js
+const headers = {
+  Authorization: `Bearer ${process.env.MAXUN_API_KEY}`,
+  'Content-Type': 'application/json',
+};
+
+const start = await fetch('https://app.maxun.dev/api/v1/batch/scrape', {
+  method: 'POST',
+  headers,
+  body: JSON.stringify({
+    urls: ['https://example.com/products/1', 'https://example.com/products/2'],
+    formats: ['markdown'],
+  }),
+});
+const { id, url } = await start.json();
+
+// Poll until the job finishes, then follow `next` to read every page of results.
+let job;
+do {
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  job = await (await fetch(url, { headers })).json();
+} while (job.status === 'scraping');
+
+const pages = [...job.data];
+let next = job.next;
+while (next) {
+  const page = await (await fetch(next, { headers })).json();
+  pages.push(...page.data);
+  next = page.next;
+}
+
+console.log(job.status, pages.length, 'pages,', job.creditsUsed, 'credits');
+```
+
+  </TabItem>
+  <TabItem value="python" label="Python">
+
+```python
+import os, time, requests
+
+headers = {"Authorization": f"Bearer {os.environ['MAXUN_API_KEY']}"}
+
+start = requests.post(
+    "https://app.maxun.dev/api/v1/batch/scrape",
+    headers=headers,
+    json={
+        "urls": ["https://example.com/products/1", "https://example.com/products/2"],
+        "formats": ["markdown"],
+    },
+)
+url = start.json()["url"]
+
+# Poll until the job finishes, then follow `next` to read every page of results.
+while True:
+    time.sleep(5)
+    job = requests.get(url, headers=headers).json()
+    if job["status"] != "scraping":
+        break
+
+pages = list(job["data"])
+next_url = job.get("next")
+while next_url:
+    page = requests.get(next_url, headers=headers).json()
+    pages.extend(page["data"])
+    next_url = page.get("next")
+
+print(job["status"], len(pages), "pages,", job["creditsUsed"], "credits")
+```
+
+  </TabItem>
+</Tabs>
+
+It answers `202` at once:
+
+```json
+{
+  "success": true,
+  "id": "7c1f2a9e-…",
+  "url": "https://app.maxun.dev/api/v1/batch/scrape/7c1f2a9e-…",
+  "robotId": "b85d0e44-…",
+  "invalidURLs": ["not a url"]
+}
+```
+
+`invalidURLs` is present when `ignoreInvalidURLs` is on. If your browser slots are busy, the job waits in the queue and starts when one frees up.
+
+### Get a batch scrape
+
+`GET /batch/scrape/{id}` returns the job's progress and a page of its results, in the order pages finished.
+
+| Query | Default | Description |
+|---|---|---|
+| `skip` | `0` | Results to skip |
+| `limit` | `100` | Results per response, 1 to 1000 |
+
+```json
+{
+  "success": true,
+  "status": "scraping",
+  "total": 250,
+  "completed": 120,
+  "creditsUsed": 112,
+  "expiresAt": "2027-01-13T12:00:00.000Z",
+  "createdAt": "2026-12-14T12:00:00.000Z",
+  "next": "https://app.maxun.dev/api/v1/batch/scrape/7c1f2a9e-…?skip=100",
+  "data": [
+    {
+      "markdown": "# Product 1\n…",
+      "links": ["https://example.com/cart"],
+      "metadata": {
+        "url": "https://example.com/products/1",
+        "sourceURL": "https://example.com/products/1",
+        "finalUrl": "https://example.com/products/1",
+        "title": "Product 1",
+        "description": "…",
+        "language": "en",
+        "statusCode": 200,
+        "index": 0,
+        "scrapedAt": "2026-12-14T12:00:09.412Z",
+        "wordCount": 412
+      }
+    }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `status` | `scraping` (queued or running), `completed`, `failed` or `cancelled`. A job that stops because credits ran out is `failed` |
+| `total` | Number of URLs in the batch |
+| `completed` | URLs finished so far, including ones that failed or were skipped |
+| `creditsUsed` | Credits charged so far: one per page that loaded successfully |
+| `expiresAt` | When the results are deleted, set by your plan's data retention |
+| `completedAt` | When the job finished; absent while `scraping` |
+| `next` | URL of the next page of results. Present while there are more results, and always while the job is `scraping`. Follow it until it is absent |
+| `data` | Scraped pages. Each has the formats you asked for (`markdown`, `html`, `rawHtml`, `text`, `links`, `summary`), `screenshot` and `screenshotFullPage` URLs for screenshot formats, and `metadata` |
+
+`metadata` has `url` and `sourceURL` (the URL from your list), `finalUrl`, `title`, `description`, `language`, `statusCode` (`null` when unknown), `index` (position in your list), `scrapedAt`, `wordCount`, and `blocked: true` when the page showed a bot wall. A page with a `statusCode` of `400` or above keeps its content but isn't charged.
+
+A response holds at most `limit` results and at most 10MB, so it can have fewer results than `limit`. Always follow `next` rather than counting.
+
+### Get batch scrape errors
+
+`GET /batch/scrape/{id}/errors` lists the URLs that were not scraped.
+
+```json
+{
+  "success": true,
+  "errors": [
+    {
+      "index": 4,
+      "url": "https://example.com/products/5",
+      "error": "net::ERR_NAME_NOT_RESOLVED",
+      "errorCode": "ERR_NAME_NOT_RESOLVED",
+      "statusCode": null,
+      "timestamp": "2026-12-14T12:00:11.020Z"
+    },
+    {
+      "index": 9,
+      "url": "https://example.com/files/manual.pdf",
+      "error": "Skipped: links to a file, not a web page",
+      "errorCode": "NOT_A_PAGE",
+      "statusCode": null,
+      "timestamp": "2026-12-14T12:00:11.300Z",
+      "skipped": true
+    }
+  ],
+  "robotsBlocked": ["https://example.com/private/page"]
+}
+```
+
+`errorCode` is a browser network code such as `ERR_NAME_NOT_RESOLVED`, `ERR_CONNECTION_REFUSED` or `ERR_NAVIGATION_TIMEOUT`, or one of `PAGE_TIMEOUT` (with `timedOut: true`), `INVALID_URL` or `NOT_A_PAGE` (with `skipped: true`). URLs disallowed by `robots.txt` (with `respectRobots`) are listed in `robotsBlocked` rather than in `errors`. None of these URLs are charged.
+
+### Cancel a batch scrape
+
+`DELETE /batch/scrape/{id}` stops a queued or running job. Pages already scraped stay available, and stay charged. It needs a role that can update robots.
+
+```bash
+curl -X DELETE https://app.maxun.dev/api/v1/batch/scrape/JOB_ID \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```json
+{ "success": true, "status": "cancelled" }
+```
+
+A job that has already finished answers `409`:
+
+```json
+{ "success": false, "error": "Batch scrape already completed", "status": "completed" }
+```
+
+### Batch scrape errors
+
+| Status | When | Body |
+|---|---|---|
+| `400` | Invalid request: missing or too many `urls`, an invalid format, page option or `webhook`, `concurrency` and `maxConcurrency` disagree | `{ success: false, error, field? }` |
+| `400` | Unknown keys | `{ success: false, error, allowedKeys }` |
+| `400` | Invalid URLs with `ignoreInvalidURLs: false` | `{ success: false, error, field, invalidURLs }` |
+| `400` | The batch can't finish within 6 hours at your plan's concurrency | `{ success: false, error, field: "urls", maxUrls, concurrency }` |
+| `402` | Not enough credits | `{ success: false, error }` |
+| `403` | Your team role can't create or update robots | `{ success: false, error }` |
+| `404` | No batch scrape job with this ID | `{ success: false, error: "Batch scrape job not found" }` |
+| `409` | Cancelling a job that has already finished | `{ success: false, error, status }` |
+| `429` | Rate limited; wait `retryAfter` seconds (also sent as `Retry-After`) | `{ success: false, error, category, limit, retryAfter }` |
+
+For the 6 hour check, Maxun assumes every page uses its full time budget at the concurrency your plan allows. Send at most `maxUrls` URLs, lower `timeout` or `waitFor`, or split the list into several batches.
+
+```json
+{
+  "success": false,
+  "error": "This batch of 1000 URLs cannot finish within the 6 hour limit at concurrency 2 (your plan's page concurrency). Send at most 716 URLs with these options, or split the list into several batches.",
+  "field": "urls",
+  "maxUrls": 716,
+  "concurrency": 2
+}
+```
 
 ## Schedules
 
@@ -668,7 +956,7 @@ With monitoring on, each successful run is compared with the previous one and fl
 
 ## Webhooks
 
-Webhooks POST to your URL when a run completes or fails. See [Webhooks](/api/webhooks) for the payload.
+Webhooks POST to your URL when a run completes or fails. See [Webhooks](/api/webhooks) for the payload. Batch scrape jobs take their own `webhook` instead; see [Batch scrape webhooks](/api/webhooks#batch-scrape-webhooks).
 
 | Method | Endpoint | Description |
 |---|---|---|

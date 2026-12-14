@@ -100,6 +100,7 @@ const IconMap = {
   sdk_extract: BiExtension,
   sdk_scrape: FiScissors,
   sdk_crawl: TbWorldSearch,
+  batch_scrape: MdOutlineViewList,
   sdk_search: FiSearch,
   sdk_robot: MdManageAccounts,
   document: HiOutlineDocumentText,
@@ -176,6 +177,7 @@ const SidebarIconMap = {
   // CRAWL
   "crawl-configuration": "crawl_configuration",
   "robot/crawl": "crawl_configuration",
+  "robot/batch-scrape": "batch_scrape",
   // DOCUMENT
   "document": "document",
   "robot/document": "document",
@@ -276,6 +278,7 @@ const SidebarIconMap = {
   "/sdk/node-sdk/sdk-extract": "sdk_extract",
   "/sdk/node-sdk/sdk-scrape": "sdk_scrape",
   "/sdk/node-sdk/sdk-crawl": "sdk_crawl",
+  "/sdk/node-sdk/sdk-batch-scrape": "batch_scrape",
   "/sdk/node-sdk/sdk-search": "sdk_search",
   "/sdk/node-sdk/sdk-robot": "sdk_robot",
   "/sdk/node-sdk/sdk-document": "sdk_document",
@@ -298,6 +301,7 @@ const SidebarIconMap = {
   "/sdk/python-sdk/sdk-extract": "sdk_extract",
   "/sdk/python-sdk/sdk-scrape": "sdk_scrape",
   "/sdk/python-sdk/sdk-crawl": "sdk_crawl",
+  "/sdk/python-sdk/sdk-batch-scrape": "batch_scrape",
   "/sdk/python-sdk/sdk-search": "sdk_search",
   "/sdk/python-sdk/sdk-robot": "sdk_robot",
   "/sdk/python-sdk/sdk-document": "sdk_document",

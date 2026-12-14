@@ -24,6 +24,7 @@ Maxun runs in two editions: **Maxun Cloud** (fully managed, at https://app.maxun
 |---|---|---|
 | Content of a single page as Markdown, HTML, text, links, screenshot or AI summary | Scrape | [Scrape](https://docs.maxun.dev/robot/scrape) |
 | An answer to a question about a single page | Scrape with Smart Queries | [Scrape](https://docs.maxun.dev/robot/scrape) |
+| Content of a list of URLs you already have (up to 1000) | Batch Scrape (Cloud only) | [Batch Scrape](https://docs.maxun.dev/robot/batch-scrape) |
 | Content of many pages or a whole site | Crawl | [Crawl](https://docs.maxun.dev/robot/crawl) |
 | Find pages for a query, optionally with their full content | Search | [Search](https://docs.maxun.dev/robot/search/search-introduction) |
 | Structured rows (lists, tables, fields) described in natural language | Extract: AI mode | [AI mode](https://docs.maxun.dev/robot/extract/llm-extraction) |
@@ -46,7 +47,7 @@ Turns a URL into clean HTML, LLM-ready Markdown and screenshots with no configur
 
 - **Formats:** `markdown`, `html`, `text`, `links`, `summary` (AI plain-text summary), `screenshot-visible`, `screenshot-fullpage`. Formats can be combined.
 - **Smart Queries:** an optional natural-language prompt. After the page is scraped, an LLM answers the prompt from the page content. The answer is returned in `promptResult`.
-- Batch scraping is marked "coming soon".
+- To scrape many known URLs at once, use [Batch Scrape](https://docs.maxun.dev/robot/batch-scrape) (Cloud only).
 
 ```bash
 maxun robots scrape https://example.com -f markdown
@@ -56,6 +57,14 @@ maxun robots scrape https://example.com -f markdown -p "List all the pricing pla
 ```json
 { "markdown": "...", "html": "...", "promptResult": "The pricing plans are: Starter ($9/mo), Growth ($29/mo), Pro ($99/mo)." }
 ```
+
+### Batch Scrape (Cloud only)
+Scrapes a list of up to 1000 URLs in one job, several pages at a time, in the same formats as Scrape. [Docs](https://docs.maxun.dev/robot/batch-scrape)
+
+- **API:** `POST /api/v1/batch/scrape` with `urls`, `formats`, `scrapeOptions`, `concurrency` (1-10, capped by plan), `respectRobots` (default false), `ignoreInvalidURLs`, `name`, `webhook`. Poll `GET /api/v1/batch/scrape/{id}` (follow `next`), read `GET /api/v1/batch/scrape/{id}/errors`, cancel with `DELETE /api/v1/batch/scrape/{id}`. [API reference](https://docs.maxun.dev/api/cloud-api#batch-scrape)
+- **Billing:** 1 credit per page that loaded; failed, skipped, robots.txt-blocked, HTTP 4xx/5xx and bot-walled pages are free.
+- **Limits:** 1000 URLs per batch; the batch must finish within 6 hours at the plan's concurrency.
+- **Webhooks:** `batch_scrape.started`, `.page`, `.completed`, `.failed`, signed with `X-Maxun-Signature: sha256=<HMAC-SHA256 of body>` (job secret or API key). [Webhooks](https://docs.maxun.dev/api/webhooks#batch-scrape-webhooks)
 
 ### Crawl
 Discovers pages through sitemaps and links from a start URL, then scrapes each page. [Overview](https://docs.maxun.dev/robot/crawl)
@@ -383,7 +392,7 @@ asyncio.run(main())
 - **Documents:** `Client(Config(api_key=..., base_url=...))`, then `create_document_extract_robot(file=..., prompt=..., robot_name=...)`, `execute_robot(robot_id)`, `create_document_parse_robot(file=..., output_formats=["markdown"], robot_name=...)` and `schedule_robot(robot_id, {...})`.
 - **Robot management:** `get_robots()`, `get_robot(id)`, `delete_robot(id)`, `run()`, `get_runs()`, `get_run(id)`, `get_latest_run()`, `abort(id)`, `schedule(run_every=1, run_every_unit="HOURS", timezone="UTC")`, `unschedule()`, `add_webhook(url=..., events=[...], headers={...})`, `remove_webhooks()`, `update()`, `refresh()`, `delete()`.
 
-Python SDK pages: [Scrape](https://docs.maxun.dev/sdk/python-sdk/sdk-scrape) · [Crawl](https://docs.maxun.dev/sdk/python-sdk/sdk-crawl) · [Search](https://docs.maxun.dev/sdk/python-sdk/sdk-search) · [Extract](https://docs.maxun.dev/sdk/python-sdk/sdk-extract) · [Document](https://docs.maxun.dev/sdk/python-sdk/sdk-document) · [Robot management](https://docs.maxun.dev/sdk/python-sdk/sdk-robot)
+Python SDK pages: [Scrape](https://docs.maxun.dev/sdk/python-sdk/sdk-scrape) · [Crawl](https://docs.maxun.dev/sdk/python-sdk/sdk-crawl) · [Batch Scrape](https://docs.maxun.dev/sdk/python-sdk/sdk-batch-scrape) · [Search](https://docs.maxun.dev/sdk/python-sdk/sdk-search) · [Extract](https://docs.maxun.dev/sdk/python-sdk/sdk-extract) · [Document](https://docs.maxun.dev/sdk/python-sdk/sdk-document) · [Robot management](https://docs.maxun.dev/sdk/python-sdk/sdk-robot)
 
 ## CLI
 
@@ -607,7 +616,7 @@ docker-compose pull backend frontend && docker-compose up -d
 
 **Robots:**
 - Categories: [Extract](https://docs.maxun.dev/category/extract) · [Crawl](https://docs.maxun.dev/category/crawl) · [Search](https://docs.maxun.dev/category/search)
-- [Robots overview](https://docs.maxun.dev/robot/robots) · [Scrape](https://docs.maxun.dev/robot/scrape)
+- [Robots overview](https://docs.maxun.dev/robot/robots) · [Scrape](https://docs.maxun.dev/robot/scrape) · [Batch Scrape](https://docs.maxun.dev/robot/batch-scrape)
 - [Crawl overview](https://docs.maxun.dev/robot/crawl) · [Crawl configuration](https://docs.maxun.dev/robot/crawl-configuration)
 - [Search overview](https://docs.maxun.dev/robot/search/search-introduction) · [Search configuration](https://docs.maxun.dev/robot/search/search-configuration)
 - [Recorder mode](https://docs.maxun.dev/robot/extract/robot-actions) · [AI mode](https://docs.maxun.dev/robot/extract/llm-extraction) · [Duplicate](https://docs.maxun.dev/robot/extract/robot-duplicate) · [Retrain](https://docs.maxun.dev/robot/extract/robot-retrain)
@@ -619,8 +628,8 @@ docker-compose pull backend frontend && docker-compose up -d
 
 **SDK:**
 - [SDKs overview](https://docs.maxun.dev/sdks)
-- [Node SDK](https://docs.maxun.dev/category/node-sdk): [Overview](https://docs.maxun.dev/sdk/node-sdk/sdk-overview), [Scrape](https://docs.maxun.dev/sdk/node-sdk/sdk-scrape), [Crawl](https://docs.maxun.dev/sdk/node-sdk/sdk-crawl), [Search](https://docs.maxun.dev/sdk/node-sdk/sdk-search), [Extract](https://docs.maxun.dev/sdk/node-sdk/sdk-extract), [Document](https://docs.maxun.dev/sdk/node-sdk/sdk-document), [Robot](https://docs.maxun.dev/sdk/node-sdk/sdk-robot)
-- [Python SDK](https://docs.maxun.dev/category/python-sdk): [Overview](https://docs.maxun.dev/sdk/python-sdk/sdk-overview), [Scrape](https://docs.maxun.dev/sdk/python-sdk/sdk-scrape), [Crawl](https://docs.maxun.dev/sdk/python-sdk/sdk-crawl), [Search](https://docs.maxun.dev/sdk/python-sdk/sdk-search), [Extract](https://docs.maxun.dev/sdk/python-sdk/sdk-extract), [Document](https://docs.maxun.dev/sdk/python-sdk/sdk-document), [Robot](https://docs.maxun.dev/sdk/python-sdk/sdk-robot)
+- [Node SDK](https://docs.maxun.dev/category/node-sdk): [Overview](https://docs.maxun.dev/sdk/node-sdk/sdk-overview), [Scrape](https://docs.maxun.dev/sdk/node-sdk/sdk-scrape), [Crawl](https://docs.maxun.dev/sdk/node-sdk/sdk-crawl), [Batch Scrape](https://docs.maxun.dev/sdk/node-sdk/sdk-batch-scrape), [Search](https://docs.maxun.dev/sdk/node-sdk/sdk-search), [Extract](https://docs.maxun.dev/sdk/node-sdk/sdk-extract), [Document](https://docs.maxun.dev/sdk/node-sdk/sdk-document), [Robot](https://docs.maxun.dev/sdk/node-sdk/sdk-robot)
+- [Python SDK](https://docs.maxun.dev/category/python-sdk): [Overview](https://docs.maxun.dev/sdk/python-sdk/sdk-overview), [Scrape](https://docs.maxun.dev/sdk/python-sdk/sdk-scrape), [Crawl](https://docs.maxun.dev/sdk/python-sdk/sdk-crawl), [Batch Scrape](https://docs.maxun.dev/sdk/python-sdk/sdk-batch-scrape), [Search](https://docs.maxun.dev/sdk/python-sdk/sdk-search), [Extract](https://docs.maxun.dev/sdk/python-sdk/sdk-extract), [Document](https://docs.maxun.dev/sdk/python-sdk/sdk-document), [Robot](https://docs.maxun.dev/sdk/python-sdk/sdk-robot)
 
 **CLI:** [CLI](https://docs.maxun.dev/category/cli) · [Overview](https://docs.maxun.dev/cli/cli-overview) · [Robots](https://docs.maxun.dev/cli/cli-robots) · [Run](https://docs.maxun.dev/cli/cli-run) · [Runs](https://docs.maxun.dev/cli/cli-runs) · [Reference](https://docs.maxun.dev/cli/cli-reference)
 

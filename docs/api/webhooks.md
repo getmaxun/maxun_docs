@@ -1,10 +1,12 @@
 ---
 id: webhooks
 title: "Webhooks: Get Robot Run Results in Real Time"
-description: "Receive Maxun robot results the moment a run finishes. Webhook events (run completed, run failed), payload schema and example JSON."
+description: "Receive Maxun robot results the moment a run finishes. Webhook events (run completed, run failed, batch scrape), payload schema, signature verification and example JSON."
 sidebar_label: "Webhooks"
 sidebar_position: 4
 ---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # Webhooks
 
@@ -139,3 +141,170 @@ You can find the webhook integration option in the integration settings for each
 ```
 
 
+
+## Batch scrape webhooks
+
+:::info Maxun Cloud only
+Batch scrape webhooks are available on Maxun Cloud only.
+:::
+
+A [batch scrape](/robot/batch-scrape) job started with [`POST /api/v1/batch/scrape`](/api/cloud-api#start-a-batch-scrape) can send its own webhook, set in the request's `webhook` field. It doesn't use the robot webhooks above: it is configured per job and can send every page as soon as it is scraped.
+
+```json
+{
+  "urls": ["https://example.com/a", "https://example.com/b"],
+  "webhook": {
+    "url": "https://example.com/hooks/maxun",
+    "events": ["page", "completed", "failed"],
+    "headers": { "X-Source": "maxun" },
+    "metadata": { "batch": "nightly" },
+    "secret": "a-long-random-webhook-secret"
+  }
+}
+```
+
+`webhook` can also be just the URL as a string, which sends all four events signed with your API key. See [Start a batch scrape](/api/cloud-api#start-a-batch-scrape) for every field.
+
+### Events
+
+| Event | When | `data` |
+|---|---|---|
+| `batch_scrape.started` | The job starts running | `[]` |
+| `batch_scrape.page` | A URL finishes | The scraped page as a one-item array, or `[]` with `error` set when the URL failed or was skipped |
+| `batch_scrape.completed` | The job finishes | `[]` |
+| `batch_scrape.failed` | The job fails (for example credits ran out, or no URL could be scraped) or is cancelled | `[]`, with `error` set (`"Batch scrape was cancelled"` for a cancelled job) |
+
+`started` is sent once per job, and exactly one of `completed` or `failed` is sent at the end. Fetch the full results from [`GET /batch/scrape/{id}`](/api/cloud-api#get-a-batch-scrape).
+
+### Payload
+
+| Field | Type | Description |
+|---|---|---|
+| `success` | boolean | `false` for `failed` events and for page events with an `error` |
+| `type` | string | The event, such as `batch_scrape.page` |
+| `id` | string | The batch scrape job ID |
+| `webhookId` | string | A unique ID for this delivery (also sent as `X-Maxun-Delivery`) |
+| `data` | array | The page for `page` events, otherwise empty |
+| `error` | string or null | Why the page or the job failed |
+| `metadata` | object | The `webhook.metadata` you sent, or `{}` |
+
+```json
+{
+  "success": true,
+  "type": "batch_scrape.page",
+  "id": "7c1f2a9e-…",
+  "webhookId": "0b6f6c1e-…",
+  "data": [
+    {
+      "markdown": "# Product 1\n…",
+      "metadata": {
+        "url": "https://example.com/a",
+        "sourceURL": "https://example.com/a",
+        "finalUrl": "https://example.com/a",
+        "title": "Product 1",
+        "statusCode": 200,
+        "index": 0,
+        "scrapedAt": "2026-12-14T12:00:09.412Z"
+      }
+    }
+  ],
+  "error": null,
+  "metadata": { "batch": "nightly" }
+}
+```
+
+A page whose payload would be larger than **5MB** is sent with only its `metadata` (and any screenshot URLs) and `contentOmitted: true`. Read its content from [`GET /batch/scrape/{id}`](/api/cloud-api#get-a-batch-scrape):
+
+```json
+{
+  "success": true,
+  "type": "batch_scrape.page",
+  "id": "7c1f2a9e-…",
+  "webhookId": "5d2a7e90-…",
+  "data": [{ "metadata": { "url": "https://example.com/huge", "statusCode": 200, "index": 3 }, "contentOmitted": true }],
+  "error": null,
+  "metadata": {}
+}
+```
+
+### Headers
+
+| Header | Value |
+|---|---|
+| `Content-Type` | `application/json` |
+| `User-Agent` | `Maxun-Webhook/1.0` |
+| `X-Maxun-Event` | The event, such as `batch_scrape.page` |
+| `X-Maxun-Delivery` | The delivery's `webhookId` |
+| `X-Maxun-Signature` | `sha256=<hex>`, an HMAC-SHA256 of the raw request body |
+
+Your own `webhook.headers` are sent too. They can't replace the headers above.
+
+### Delivery
+
+- Your server has 15 seconds to answer with a `2xx` status.
+- Network errors, `429` and `5xx` answers are retried once, after 3 seconds. Redirects are not followed.
+- Webhook failures never affect the job. If you miss an event, read the job with the API.
+- The URL must be public: hosts that resolve to private or internal addresses are refused.
+
+### Verifying the signature
+
+`X-Maxun-Signature` is `sha256=` followed by the hex HMAC-SHA256 of the raw request body. The key is the job's `webhook.secret` if you set one, otherwise your account's API key. Compute it over the body exactly as received, before parsing the JSON, and compare in constant time.
+
+<Tabs groupId="lang">
+  <TabItem value="node" label="Node.js">
+
+```javascript
+import crypto from 'node:crypto';
+import express from 'express';
+
+const app = express();
+const secret = process.env.MAXUN_WEBHOOK_SECRET; // or your API key if you set no secret
+
+app.post('/hooks/maxun', express.raw({ type: 'application/json' }), (req, res) => {
+  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(req.body).digest('hex');
+  const received = req.get('X-Maxun-Signature') || '';
+
+  const valid = received.length === expected.length
+    && crypto.timingSafeEqual(Buffer.from(received), Buffer.from(expected));
+  if (!valid) return res.status(401).send('Invalid signature');
+
+  const event = JSON.parse(req.body.toString('utf8'));
+  if (event.type === 'batch_scrape.page' && event.success) {
+    const [page] = event.data;
+    console.log(page.metadata.url, page.contentOmitted ? '(content omitted)' : page.markdown?.length);
+  }
+  res.sendStatus(200);
+});
+
+app.listen(3000);
+```
+
+  </TabItem>
+  <TabItem value="python" label="Python">
+
+```python
+import hashlib, hmac, json, os
+from flask import Flask, request, abort
+
+app = Flask(__name__)
+SECRET = os.environ["MAXUN_WEBHOOK_SECRET"].encode()  # or your API key if you set no secret
+
+@app.post("/hooks/maxun")
+def maxun_webhook():
+    body = request.get_data()  # raw bytes, before parsing
+    expected = "sha256=" + hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+    received = request.headers.get("X-Maxun-Signature", "")
+    if not hmac.compare_digest(received, expected):
+        abort(401)
+
+    event = json.loads(body)
+    if event["type"] == "batch_scrape.page" and event["success"]:
+        page = event["data"][0]
+        print(page["metadata"]["url"], "(content omitted)" if page.get("contentOmitted") else len(page.get("markdown", "")))
+    return "", 200
+```
+
+  </TabItem>
+</Tabs>
+
+Use `X-Maxun-Delivery` to ignore a delivery you have already handled, since a retried delivery has the same ID.

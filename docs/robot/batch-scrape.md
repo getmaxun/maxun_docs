@@ -1,0 +1,191 @@
+---
+id: batch-scrape
+title: "Batch Scrape: Scrape Up to 1000 URLs in One Run"
+description: "Scrape a list of up to 1000 URLs in one run on Maxun Cloud and get every page as Markdown, HTML, text, links, summaries or screenshots. Pay only for pages that load."
+sidebar_label: Batch Scrape
+sidebar_position: 1.5
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Batch Scrape
+
+:::info Maxun Cloud only
+Batch Scrape is available on [Maxun Cloud](https://app.maxun.dev) only.
+:::
+
+Batch Scrape takes a list of URLs you already have and scrapes every one of them in a single run. Each page comes back in the formats you pick (Markdown, HTML, text, links, an AI summary or screenshots), just like a [Scrape](/robot/scrape) robot, but for up to 1000 pages at once and several pages in parallel.
+
+Use it when you know exactly which pages you want, for example a list of product pages, articles or profiles. If you want Maxun to discover the pages for you, use [Crawl](/robot/crawl) instead.
+
+## How It Works
+
+1. **Paste your URLs**: up to 1000, one per line.
+2. **Pick output formats**: what to capture from every page.
+3. **Set the concurrency**: how many pages are scraped at the same time.
+4. **Run the robot**: pages are scraped in parallel, and results appear as each page finishes.
+
+Duplicate URLs are removed, and every URL is checked before the run starts. Entries that are not absolute `http` or `https` URLs, or that point to private or internal addresses, are not scraped.
+
+## Creating a Batch Robot
+
+1. In the dashboard, click **Create Robot** and open the **Batch** tab (next to **Scrape**).
+2. Paste your URLs into the box, one per line. Commas and spaces also separate URLs. The box shows how many URLs it found and flags any entry that isn't a valid URL.
+3. Choose the **output formats**.
+4. Set how many pages are scraped **at a time** (concurrency).
+5. Optionally give the robot a name. If you leave it blank, it is named after the first page's address.
+6. Click **Create**, then run the robot from the **Robots** page.
+
+To change the list later, open the robot's **Edit** page. You can edit its URLs and output formats there.
+
+### Output Formats
+
+The formats are the same as for [Scrape](/robot/scrape#output-formats):
+
+| Format | What you get for each page |
+|---|---|
+| `markdown` | The page as clean Markdown, ready for an LLM (default) |
+| `html` | The page's HTML, cleaned |
+| `rawHtml` | The page's full HTML without any cleaning |
+| `text` | The page's visible text |
+| `links` | Every link on the page |
+| `summary` | An AI-written summary of the page |
+| `screenshot-visible` | A screenshot of the visible part of the page |
+| `screenshot-fullpage` | A screenshot of the whole page |
+
+### Page Options
+
+Page options control how every page in the batch is loaded and cleaned. They are the same as for [Scrape](/robot/scrape#page-options), including `mobile`: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile` and `blockAds`.
+
+Set them with `scrapeOptions` in the [API](/api/cloud-api#batch-scrape) and the Node SDK (`scrape_options` in the Python SDK). The dashboard's batch form doesn't have page options yet, so a batch robot created there uses the defaults.
+
+### Concurrency
+
+Concurrency is the number of pages scraped at the same time, from 1 to 10. The default is 3. A higher value finishes the batch sooner.
+
+Concurrency is capped by your plan when the run starts. If you ask for more than your plan allows, the run uses your plan's limit:
+
+| Plan | Max concurrency |
+|---|---|
+| None | 1 |
+| Trial | 2 |
+| Pay as you go | 3 |
+| Starter | 3 |
+| Growth | 5 |
+| Pro | 8 |
+| Elite | 10 |
+
+### Respect robots.txt
+
+With `respectRobots: true`, Maxun reads each site's `robots.txt` before scraping and skips the URLs it disallows, including pages that redirect to a disallowed URL. Skipped pages are listed as robots-blocked in the run's errors and are not charged.
+
+`respectRobots` is off by default for batch scrapes, because you chose the URLs yourself. Set it in the [API](/api/cloud-api#batch-scrape) or the SDKs.
+
+## Run Results
+
+A batch run returns one entry per URL that was scraped, in the order the pages finished. In the dashboard, the run page shows them under **Batch Results**, with each page's content and screenshots.
+
+Each page has the formats you asked for plus a `metadata` object:
+
+| Field | Description |
+|---|---|
+| `url`, `sourceURL` | The URL from your list |
+| `finalUrl` | The URL after redirects |
+| `title`, `description`, `language` | Read from the page |
+| `statusCode` | The HTTP status of the page, or `null` if unknown |
+| `blocked` | `true` when the page showed a bot wall or CAPTCHA instead of its content |
+| `index` | The URL's position in your list, starting at 0 |
+| `scrapedAt` | When the page was scraped |
+| `wordCount` | Number of words in the page's text |
+
+A page that answers with an HTTP error (status `400` or above) still keeps its content and is reported with an `http_error` [notice](/runs#notices-and-truncation).
+
+URLs that could not be scraped are listed separately as **errors**, each with its `url`, an `error` message and an `errorCode`:
+
+| `errorCode` | Meaning |
+|---|---|
+| `ERR_NAME_NOT_RESOLVED`, `ERR_CONNECTION_REFUSED`, `ERR_NAVIGATION_TIMEOUT`, ... | The browser could not load the page |
+| `PAGE_TIMEOUT` | The page ran out of time (`timedOut: true`) |
+| `ROBOTS_DISALLOWED` | Disallowed by `robots.txt` (`robotsBlocked: true`) |
+| `INVALID_URL` | Not an absolute `http` or `https` URL (`skipped: true`) |
+| `NOT_A_PAGE` | Links to a file rather than a web page (`skipped: true`) |
+
+Through the API, read pages with [`GET /batch/scrape/{id}`](/api/cloud-api#get-a-batch-scrape) and errors with [`GET /batch/scrape/{id}/errors`](/api/cloud-api#get-batch-scrape-errors). A batch robot's runs read with [`GET /runs/{runId}`](/api/cloud-api#get-a-run) also include `batchScrapeData` with `data`, `errors` and `robotsBlocked`.
+
+Results are kept for your plan's data retention period. The API reports the date as `expiresAt`.
+
+## Billing
+
+You are charged **1 credit per page that loaded successfully**. These pages are free:
+
+- URLs that failed to load or timed out
+- URLs that were skipped: invalid URLs, file links and pages blocked by `robots.txt`
+- Pages that answered with an HTTP error (status `400` or above, so `4xx` and `5xx`)
+- Pages that showed a bot wall or CAPTCHA instead of their content (`metadata.blocked`)
+
+Pages are charged one at a time as they finish, never in part. If your credits run out during a run, the run stops before the next page and keeps the pages it already scraped. Cancelling a run also keeps the pages already scraped, and those pages stay charged.
+
+## Limits
+
+- Up to **1000 URLs** per batch, after duplicates are removed.
+- A batch run can take at most **6 hours**. Before the run starts, Maxun checks that the batch can finish within 6 hours at the concurrency your plan allows, assuming every page uses its full time budget. A longer batch is rejected with a message that gives the most URLs that fit (`maxUrls` in the API). Send fewer URLs, shorten `timeout` or `waitFor`, or split the list into several batches.
+- Each page has a time budget of about one minute, more when you raise `timeout` or `waitFor`. A page that runs out of time is reported with `PAGE_TIMEOUT` and is not charged.
+
+## When to Use Batch Scrape
+
+- You already have the list of pages you want
+- The pages are on different websites, or don't link to each other
+- You want the same formats from every page
+
+If you want Maxun to find the pages by following links or a sitemap, use [Crawl](/robot/crawl). For a single page, use [Scrape](/robot/scrape). For logins, clicks or structured fields, use [Extract](/category/extract).
+
+## Using with the API
+
+`POST /api/v1/batch/scrape` starts a batch and answers at once with a job ID. Poll the job for results, or pass a `webhook` to get each page as it finishes. See [Batch Scrape](/api/cloud-api#batch-scrape) in the Cloud API reference and [Batch scrape webhooks](/api/webhooks#batch-scrape-webhooks).
+
+```bash
+curl -X POST https://app.maxun.dev/api/v1/batch/scrape \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "urls": ["https://example.com/a", "https://example.com/b"], "formats": ["markdown"] }'
+```
+
+## Using with SDK
+
+Batch Scrape is available through the <a href="/sdks">Maxun SDK</a>. See [Node.js](/sdk/node-sdk/sdk-batch-scrape) and [Python](/sdk/python-sdk/sdk-batch-scrape).
+
+<Tabs>
+  <TabItem value="node" label="Node.js">
+
+```javascript
+import { Maxun } from 'maxun-sdk';
+
+const maxun = new Maxun();
+
+const job = await maxun.batchScrape(
+  ['https://example.com/a', 'https://example.com/b'],
+  { formats: ['markdown'] },
+);
+
+for (const page of job.data) {
+  console.log(page.metadata.url, page.markdown?.slice(0, 200));
+}
+```
+
+  </TabItem>
+  <TabItem value="python" label="Python">
+
+```python
+from maxun import Maxun
+
+async with Maxun() as maxun:
+    job = await maxun.batch_scrape(
+        ["https://example.com/a", "https://example.com/b"],
+        formats=["markdown"],
+    )
+    for page in job["data"]:
+        print(page["metadata"]["url"], page.get("markdown", "")[:200])
+```
+
+  </TabItem>
+</Tabs>
