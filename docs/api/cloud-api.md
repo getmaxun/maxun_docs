@@ -758,31 +758,45 @@ It answers `202` at once:
 ```json
 {
   "success": true,
-  "status": "scraping",
+  "status": "completed",
+  "completed": 250,
   "total": 250,
-  "completed": 120,
-  "creditsUsed": 112,
+  "creditsUsed": 231,
   "expiresAt": "2027-01-13T12:00:00.000Z",
-  "createdAt": "2026-12-14T12:00:00.000Z",
   "next": "https://app.maxun.dev/api/v1/batch/scrape/7c1f2a9e-…?skip=100",
   "data": [
     {
       "markdown": "# Product 1\n…",
       "links": ["https://example.com/cart"],
       "metadata": {
-        "url": "https://example.com/products/1",
-        "sourceURL": "https://example.com/products/1",
-        "finalUrl": "https://example.com/products/1",
         "title": "Product 1",
         "description": "…",
         "language": "en",
+        "favicon": "https://example.com/favicon.ico",
+        "viewport": "width=device-width, initial-scale=1",
+        "og:title": "Product 1",
+        "og:image": "https://example.com/p1.png",
+        "twitter:card": "summary_large_image",
+        "ogTitle": "Product 1",
+        "ogImage": "https://example.com/p1.png",
+        "scrapeId": "5d0b6f4e-2b8a-4c1e-9f3e-1a2b3c4d5e6f",
+        "sourceURL": "https://example.com/p/1",
+        "url": "https://example.com/products/1",
+        "finalUrl": "https://example.com/products/1",
         "statusCode": 200,
+        "contentType": "text/html; charset=utf-8",
+        "proxyUsed": "basic",
+        "cacheState": "miss",
+        "creditsUsed": 1,
         "index": 0,
         "scrapedAt": "2026-12-14T12:00:09.412Z",
         "wordCount": 412
       }
     }
-  ]
+  ],
+  "createdAt": "2026-12-14T12:00:00.000Z",
+  "completedAt": "2026-12-14T12:04:31.208Z",
+  "duration": 271.208
 }
 ```
 
@@ -793,11 +807,24 @@ It answers `202` at once:
 | `completed` | URLs finished so far, including ones that failed or were skipped |
 | `creditsUsed` | Credits charged so far: one per page that loaded successfully |
 | `expiresAt` | When the results are deleted, set by your plan's data retention |
+| `createdAt` | When the job started |
 | `completedAt` | When the job finished; absent while `scraping` |
+| `duration` | Seconds from `createdAt` to `completedAt`; absent while `scraping` |
 | `next` | URL of the next page of results. Present while there are more results, and always while the job is `scraping`. Follow it until it is absent |
 | `data` | Scraped pages. Each has the formats you asked for (`markdown`, `html`, `rawHtml`, `text`, `links`, `summary`), `screenshot` and `screenshotFullPage` URLs for screenshot formats, and `metadata` |
 
-`metadata` has `url` and `sourceURL` (the URL from your list), `finalUrl`, `title`, `description`, `language`, `statusCode` (`null` when unknown), `index` (position in your list), `scrapedAt`, `wordCount`, and `blocked: true` when the page showed a bot wall. A page with a `statusCode` of `400` or above keeps its content but isn't charged.
+`metadata` uses the same field names as Firecrawl:
+
+- every `<meta>` tag of the page, keyed by its `name` or `property` exactly as on the page (`og:title`, `og:image:width`, `twitter:card`, `viewport`, `generator`, `agent:*`, …), plus camelCase aliases for Open Graph tags the page has (`ogTitle`, `ogDescription`, `ogUrl`, `ogImage`, `ogSiteName`, `ogLocale`, `ogLocaleAlternate`, `ogAudio`, `ogVideo`, `ogDeterminer`)
+- `title`, `description`, `language`, `favicon`
+- `url` (the final URL, after redirects) and `sourceURL` (the URL from your list); `finalUrl` is the same as `url`
+- `scrapeId` (a unique id for the page), `statusCode` (`null` when unknown), `contentType` (the response's `Content-Type`, or `null`)
+- `proxyUsed`: `basic`, or `stealth` when the page was loaded with the stealth browser
+- `cacheState`: always `miss`. Pages are always fetched live, so there is no `cachedAt`
+- `creditsUsed`: the credits this page was charged (`0` when it wasn't)
+- `index` (position in your list), `scrapedAt`, `wordCount`, and `blocked: true` when the page showed a bot wall
+
+A page with a `statusCode` of `400` or above keeps its content but isn't charged.
 
 A response holds at most `limit` results and at most 10MB, so it can have fewer results than `limit`. Always follow `next` rather than counting.
 

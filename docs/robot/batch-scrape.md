@@ -102,16 +102,26 @@ Each page has the formats you asked for plus a `metadata` object:
 
 | Field | Description |
 |---|---|
-| `url`, `sourceURL` | The URL from your list |
-| `finalUrl` | The URL after redirects |
-| `title`, `description`, `language` | Read from the page |
+| `url` | The final URL, after redirects |
+| `sourceURL` | The URL from your list |
+| `finalUrl` | Same as `url` |
+| `scrapeId` | A unique id for this page's scrape |
+| `title`, `description`, `language`, `favicon` | Read from the page |
+| Every `<meta>` tag | Keyed by its `name` or `property` exactly as on the page, for example `og:title`, `og:image`, `twitter:card`, `viewport`, `generator` |
+| `ogTitle`, `ogDescription`, `ogUrl`, `ogImage`, `ogSiteName`, `ogLocale`, … | The page's Open Graph tags under camelCase names, when the page has them |
 | `statusCode` | The HTTP status of the page, or `null` if unknown |
+| `contentType` | The `Content-Type` of the page's response, or `null` if unknown |
+| `proxyUsed` | `basic`, or `stealth` when the page was loaded with the stealth browser |
+| `cacheState` | Always `miss`: every page is fetched live, so there is no `cachedAt` |
+| `creditsUsed` | Credits charged for this page (`0` for pages that aren't charged) |
 | `blocked` | `true` when the page showed a bot wall or CAPTCHA instead of its content |
 | `index` | The URL's position in your list, starting at 0 |
 | `scrapedAt` | When the page was scraped |
 | `wordCount` | Number of words in the page's text |
 
 A page that answers with an HTTP error (status `400` or above) still keeps its content and is reported with an `http_error` [notice](/runs#notices-and-truncation).
+
+On the run page, **Download This Page** saves the open page as one JSON file, and **Download All Pages** saves every scraped page as one JSON array. Each page is a single object with its content and its `metadata` together, the same shape the API returns.
 
 URLs that could not be scraped are listed separately as **errors**, each with its `url`, an `error` message and an `errorCode`:
 

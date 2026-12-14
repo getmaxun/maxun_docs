@@ -83,7 +83,7 @@ const job = await maxun.waitForBatchScrape(id);
 console.log(job.status, job.data.length, 'pages');
 ```
 
-Each result has the formats you asked for and a `metadata` object with `url`, `finalUrl`, `title`, `description`, `language`, `statusCode`, `index` (the URL's position in your list), `scrapedAt` and `blocked` when a bot wall was shown. See [Get a batch scrape](/api/cloud-api#get-a-batch-scrape) for every field.
+Each result has the formats you asked for and a `metadata` object with Firecrawl's fields: every `<meta>` tag of the page (`og:title`, `twitter:card`, …) and the `ogTitle`/`ogImage`/… aliases, `title`, `description`, `language`, `favicon`, `url` (final URL), `sourceURL` (the URL from your list), `finalUrl`, `scrapeId`, `statusCode`, `contentType`, `proxyUsed`, `cacheState`, `creditsUsed` (for that page), `index` (the URL's position in your list), `scrapedAt` and `blocked` when a bot wall was shown. A finished job also has `completedAt` and `duration` (seconds). See [Get a batch scrape](/api/cloud-api#get-a-batch-scrape) for every field.
 
 ## Errors
 

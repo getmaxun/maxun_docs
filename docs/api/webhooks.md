@@ -198,11 +198,18 @@ A [batch scrape](/robot/batch-scrape) job started with [`POST /api/v1/batch/scra
     {
       "markdown": "# Product 1\n…",
       "metadata": {
-        "url": "https://example.com/a",
-        "sourceURL": "https://example.com/a",
-        "finalUrl": "https://example.com/a",
         "title": "Product 1",
+        "og:title": "Product 1",
+        "ogTitle": "Product 1",
+        "scrapeId": "5d0b6f4e-2b8a-4c1e-9f3e-1a2b3c4d5e6f",
+        "sourceURL": "https://example.com/a",
+        "url": "https://example.com/a",
+        "finalUrl": "https://example.com/a",
         "statusCode": 200,
+        "contentType": "text/html; charset=utf-8",
+        "proxyUsed": "basic",
+        "cacheState": "miss",
+        "creditsUsed": 1,
         "index": 0,
         "scrapedAt": "2026-12-14T12:00:09.412Z"
       }
