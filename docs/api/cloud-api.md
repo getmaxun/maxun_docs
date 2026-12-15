@@ -813,7 +813,7 @@ It answers `202` at once:
 | `next` | URL of the next page of results. Present while there are more results, and always while the job is `scraping`. Follow it until it is absent |
 | `data` | Scraped pages. Each has the formats you asked for (`markdown`, `html`, `rawHtml`, `text`, `links`, `summary`), `screenshot` and `screenshotFullPage` URLs for screenshot formats, and `metadata` |
 
-`metadata` uses the same field names as Firecrawl:
+`metadata` uses these field names:
 
 - every `<meta>` tag of the page, keyed by its `name` or `property` exactly as on the page (`og:title`, `og:image:width`, `twitter:card`, `viewport`, `generator`, `agent:*`, …), plus camelCase aliases for Open Graph tags the page has (`ogTitle`, `ogDescription`, `ogUrl`, `ogImage`, `ogSiteName`, `ogLocale`, `ogLocaleAlternate`, `ogAudio`, `ogVideo`, `ogDeterminer`)
 - `title`, `description`, `language`, `favicon`

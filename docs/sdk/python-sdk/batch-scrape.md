@@ -97,7 +97,7 @@ job = await maxun.wait_for_batch_scrape(started["id"], poll_interval=5)
 print(job["status"], len(job["data"]), "pages")
 ```
 
-Each result has the formats you asked for (screenshots as `screenshot` and `screenshotFullPage` URLs) and a `metadata` dict with Firecrawl's fields: every `<meta>` tag of the page (`og:title`, `twitter:card`, …) and the `ogTitle`/`ogImage`/… aliases, `title`, `description`, `language`, `favicon`, `url` (final URL), `sourceURL` (the URL from your list), `finalUrl`, `scrapeId`, `statusCode`, `contentType`, `proxyUsed`, `cacheState`, `creditsUsed` (for that page), `index` (the URL's position in your list), `scrapedAt` and `blocked` when a bot wall was shown. A finished job also has `completedAt` and `duration` (seconds). See [Get a batch scrape](/api/cloud-api#get-a-batch-scrape) for every field.
+Each result has the formats you asked for (screenshots as `screenshot` and `screenshotFullPage` URLs) and a `metadata` dict with these fields: every `<meta>` tag of the page (`og:title`, `twitter:card`, …) and the `ogTitle`/`ogImage`/… aliases, `title`, `description`, `language`, `favicon`, `url` (final URL), `sourceURL` (the URL from your list), `finalUrl`, `scrapeId`, `statusCode`, `contentType`, `proxyUsed`, `cacheState`, `creditsUsed` (for that page), `index` (the URL's position in your list), `scrapedAt` and `blocked` when a bot wall was shown. A finished job also has `completedAt` and `duration` (seconds). See [Get a batch scrape](/api/cloud-api#get-a-batch-scrape) for every field.
 
 ## Errors
 
