@@ -607,7 +607,7 @@ Scrape a list of up to 1000 URLs in one job. The job runs in the background: pol
 | `GET` | `/batch/scrape/{id}/errors` | Get the URLs that could not be scraped |
 | `DELETE` | `/batch/scrape/{id}` | Cancel it |
 
-Batch responses are flat: fields such as `id`, `status` and `data` sit at the top level, not inside a `data` wrapper. Each job runs on its own robot, which doesn't appear in your robot list. Starting a job needs a role that can create and update robots, and counts against the Crawl, Extract and Agent [rate limit](#rate-limits).
+Batch responses are flat: fields such as `id`, `status` and `data` sit at the top level, not inside a `data` wrapper. Each call creates one batch scrape robot that holds all of its URLs, and the job is that robot's first run. The robot appears in your dashboard and robot list, counts toward your robots like any other robot, and can be run again or scheduled. Starting a job needs a role that can create and update robots, and counts against the Crawl, Extract and Agent [rate limit](#rate-limits).
 
 ### Start a batch scrape
 

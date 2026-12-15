@@ -166,6 +166,8 @@ If you want Maxun to find the pages by following links or a sitemap, use [Crawl]
 
 `POST /api/v1/batch/scrape` starts a batch and answers at once with a job ID. Poll the job for results, or pass a `webhook` to get each page as it finishes. See [Batch Scrape](/api/cloud-api#batch-scrape) in the Cloud API reference and [Batch scrape webhooks](/api/webhooks#batch-scrape-webhooks).
 
+Each API call creates one batch scrape robot holding all of its URLs, and the job is its first run. Like any other robot, it shows up in your dashboard, counts toward your robots, and can be run again or scheduled.
+
 ```bash
 curl -X POST https://app.maxun.dev/api/v1/batch/scrape \
   -H "Authorization: Bearer YOUR_API_KEY" \
