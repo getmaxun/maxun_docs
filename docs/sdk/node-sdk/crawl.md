@@ -35,7 +35,8 @@ Every option has a sensible default, so a name and a URL are enough to start.
 | `useSitemap` | `true` | Also find pages through the site's `sitemap.xml` |
 | `followLinks` | `true` | Follow links found on each page |
 | `respectRobots` | `true` | Obey the site's `robots.txt` |
-| `formats` | `['markdown']` | What to capture from each page: `markdown`, `html`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage` |
+| `formats` | `['markdown']` | What to capture from each page: `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `json` (Cloud only), `screenshot-visible`, `screenshot-fullpage` |
+| `jsonOptions` | none | (Cloud only) `{ prompt, schema }` for the `json` format, sent as `crawlConfig.jsonOptions`. See [JSON and PDFs](#json-and-pdfs) |
 | `monitor` | `false` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
 
 ### Page options
@@ -61,6 +62,36 @@ const robot = await maxun.crawl('Docs guides', 'https://docs.example.com', {
   formats: ['markdown', 'links'],
 });
 ```
+
+## JSON and PDFs
+
+:::info Maxun Cloud only
+The `json` format and PDF parsing are available on Maxun Cloud only. Against self-hosted Maxun, the SDK throws `CloudOnlyError` before sending anything.
+:::
+
+With `'json'` in `formats`, every page gets a `json` object shaped by `jsonOptions`, the same as for [scrape](./sdk-scrape#json-format). With only a `prompt`, the shape is worked out once per run, so every page has the same keys.
+
+Crawls skip PDF links unless you set `pageOptions.parsePdf` to `true`. Each PDF found is then parsed like a page, at 1 credit per parsed PDF page (at most `maxPdfPages`, default 50).
+
+```javascript
+const robot = await maxun.crawl('Investor documents', 'https://example.com/investors', {
+  limit: 30,
+  formats: ['markdown', 'json'],
+  jsonOptions: { prompt: 'Document title, date and the headline revenue figure' },
+  pageOptions: { parsePdf: true, maxPdfPages: 10 },
+});
+
+const result = await robot.run();
+
+for (const page of result.crawlData) {
+  if (page.error) continue;
+  const isPdf = page.metadata.contentType === 'application/pdf';
+  console.log(page.metadata.url, isPdf ? `PDF, ${page.metadata.numPages} pages` : 'page', page.json);
+  console.log('credits:', page.metadata.creditsUsed);
+}
+```
+
+A page whose extraction failed has `json: null` and a `warning`. A PDF that can't be read has an `error` and an `errorCode` such as `PDF_DOWNLOAD_FAILED` or `PDF_TOO_LARGE`. Each page with a `json` result costs 4 extra credits. See [JSON Format](/robot/json-extraction) and [PDF Parsing](/robot/pdf-parsing).
 
 ## Crawl modes
 
@@ -90,7 +121,7 @@ for (const page of result.crawlData) {
 }
 ```
 
-Each page contains the formats you asked for (`markdown`, `html`, `text`, `links`, ...) plus `metadata` with the page's `url`, `title` and other meta tags. A page that could not be loaded has an `error` instead.
+Each page contains the formats you asked for (`markdown`, `html`, `text`, `links`, `json`, ...) plus `metadata` with the page's `url`, `title` and other meta tags, and on Maxun Cloud `creditsUsed`. A page that could not be loaded has an `error` (and on Maxun Cloud an `errorCode`) instead.
 
 :::tip
 Large crawls can take a while. `run()` waits until the crawl finishes. Pass `{ timeout: 600000 }` (milliseconds) to stop waiting sooner; the crawl keeps going on Maxun and you can read it later with `await robot.getLatestRun()`.

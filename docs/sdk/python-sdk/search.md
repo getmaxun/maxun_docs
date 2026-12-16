@@ -26,7 +26,8 @@ for item in result.search_data["Search Results"]["results"]:
 | `mode` | `"discover"` | `"discover"` returns titles, URLs and snippets. `"scrape"` also opens every result and scrapes it |
 | `limit` | `10` | Number of results |
 | `time_range` | any time | Only results from the last `"day"`, `"week"`, `"month"` or `"year"` |
-| `formats` | `["markdown"]` | In scrape mode, what to capture from each result: `markdown`, `html`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage` |
+| `formats` | `["markdown"]` | In scrape mode, what to capture from each result: `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `json` (Cloud only), `screenshot-visible`, `screenshot-fullpage` |
+| `json_options` | none | (Cloud only) In scrape mode, `{"prompt": ..., "schema": ...}` for the `json` format, sent as `searchConfig.jsonOptions`. See [JSON and PDFs](#json-and-pdfs) |
 | `country` | none | (Cloud only) Two-letter ISO 3166-1 alpha-2 country code, e.g. `"us"`, `"de"`, `"gb"` |
 | `lang` | none | (Cloud only) Two-letter ISO 639-1 language code, e.g. `"en"`, `"de"` |
 | `page_options` | none | (Cloud only) In scrape mode, [page options](./sdk-scrape#page-options) for every result, without `mobile` |
@@ -84,6 +85,31 @@ for page in result.search_data["Search Results"]["results"]:
 ```
 
 Each scraped result has the formats you asked for plus `metadata` (`url`, `title`, ...) and `searchResult` (the original `position` and title in the search results). A result that could not be opened has an `error` instead.
+
+### JSON and PDFs
+
+:::info Maxun Cloud only
+The `json` format and PDF parsing are available on Maxun Cloud only. Against self-hosted Maxun, the SDK raises `CloudOnlyError` before sending anything.
+:::
+
+In scrape mode, `"json"` gives each result a `json` dict shaped by `json_options`, as for [scrape](./sdk-scrape#json-format). Results that are PDFs are parsed instead of skipped (1 credit per parsed PDF page); pass `page_options={"parse_pdf": False}` to skip them, or lower `max_pdf_pages` (default 50).
+
+```python
+robot = await maxun.search(
+    "Pricing pages", "project management software pricing",
+    mode="scrape",
+    limit=5,
+    formats=["json"],
+    json_options={"prompt": "Product name and the price of each plan"},
+    page_options={"max_pdf_pages": 10},
+)
+
+result = await robot.run()
+for page in result.search_data["Search Results"]["results"]:
+    print(page["metadata"]["url"], page.get("json"))
+```
+
+`json` is not available in discover mode. See [JSON Format](/robot/json-extraction) and [PDF Parsing](/robot/pdf-parsing).
 
 ## Time range
 

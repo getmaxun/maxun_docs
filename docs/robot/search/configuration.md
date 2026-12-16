@@ -90,7 +90,29 @@ In **scrape mode**, every result page can be loaded and cleaned with the same op
 
 `concurrency` sets how many result pages are scraped in parallel: 1 to 10, default 3, capped by your plan when the run starts (see the [plan limits](/robot/crawl#external-links-query-parameters-and-concurrency)).
 
-The `rawHtml` output format is available for scraped result pages. On Maxun Cloud, each scraped result page also has a `metadata` object (`statusCode`, `finalUrl`, `title`, `description`, `language`).
+The `rawHtml` output format is available for scraped result pages. On Maxun Cloud, each scraped result page also has a `metadata` object (`statusCode`, `finalUrl`, `title`, `description`, `language`, `creditsUsed`).
+
+## JSON Format and PDFs
+
+:::info Maxun Cloud only
+The `json` format and PDF parsing are available on Maxun Cloud only.
+:::
+
+In **scrape mode**:
+
+- Add `json` to `searchConfig.outputFormats` and set `searchConfig.jsonOptions` to a `prompt`, a `schema` or both, to get a `json` object for every result page. Each result with a `json` result costs 4 extra credits. Discover mode doesn't open pages, so `json` is rejected there. See [JSON Format](/robot/json-extraction).
+- Results that are PDFs are parsed instead of skipped, at 1 credit per parsed PDF page. Set `parsePdf: false` in `searchConfig.scrapeOptions` to skip them, or lower `maxPdfPages` (default 50). See [PDF Parsing](/robot/pdf-parsing).
+
+```javascript
+{
+  query: "solar panel efficiency report filetype:pdf",
+  mode: 'scrape',
+  limit: 5,
+  outputFormats: ['markdown', 'json'],
+  jsonOptions: { prompt: 'Report title, publisher and the headline efficiency figure' },
+  scrapeOptions: { maxPdfPages: 20 }
+}
+```
 
 ## Example Configurations
 

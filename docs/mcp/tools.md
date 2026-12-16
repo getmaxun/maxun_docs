@@ -50,6 +50,7 @@ You talk to your AI client in plain language and it picks the tool. Some example
 |---|---|
 | "Get me the pricing page of linear.app as markdown" | `maxun_scrape` |
 | "What does the Pro plan cost on https://example.com/pricing?" | `maxun_scrape` with `smart_queries` |
+| "Get every plan on example.com/pricing as JSON with name and price" | `maxun_scrape` with `formats: ["json"]` and `json_options` |
 | "Crawl the docs at docs.example.com, only pages under /api/" | `maxun_crawl` |
 | "Find the 5 most recent articles about web scraping regulation this week" | `maxun_search` |
 | "Get the name, price and rating of the first 20 laptops on bestbuy.com" | `maxun_agent` |
@@ -80,14 +81,19 @@ Tools wait for the run to finish and return the data. Crawls and large extractio
 
 ### `maxun_scrape`
 
+:::info Maxun Cloud only
+The `json` format, `json_options` and PDF parsing are Maxun Cloud only.
+:::
+
 Scrapes a single page. Returns the page content as text blocks your AI client can read directly, plus any links, screenshots and smart-query answers.
 
 | Parameter | Required | Description |
 |---|---|---|
 | `url` | Yes | The page to scrape |
-| `formats` | No | Any of `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
+| `formats` | No | Any of `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`, and (Cloud only) `json`. Default `["markdown"]` |
+| `json_options` | With `json` | (Cloud only) `{ "prompt": "…", "schema": { … } }`: what the [`json` format](/robot/json-extraction) extracts. A prompt, a JSON Schema, or both |
 | `smart_queries` | No | Questions to answer from the page, e.g. `"What is the price of the Pro plan?"` |
-| `scrape_options` | No | [Page options](/robot/scrape#page-options) as an object with camelCase keys: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds` |
+| `scrape_options` | No | [Page options](/robot/scrape#page-options) as an object with camelCase keys: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`, and (Cloud only) `parsePdf` and `maxPdfPages` for [PDFs](/robot/pdf-parsing) |
 | `robot_name` | No | Name for the saved robot |
 
 On self-hosted Maxun, `summary` and `smart_queries` need an [LLM configured for the MCP server](/mcp/setup#4-optional-configure-an-llm).
@@ -110,8 +116,9 @@ Crawls a website from a start URL and returns every page it finds.
 | `allow_external_links` | No | Also follow links to other domains (default `false`) |
 | `ignore_query_parameters` | No | Treat URLs that differ only in their query string as one page (default `false`) |
 | `concurrency` | No | Pages crawled in parallel, 1 to 10 (default 3). On Maxun Cloud, capped by your plan |
-| `formats` | No | Output formats per page. Default `["markdown"]` |
-| `scrape_options` | No | Page options for every page, without `mobile` |
+| `formats` | No | Output formats per page, including (Cloud only) `json`. Default `["markdown"]` |
+| `json_options` | With `json` | (Cloud only) What the `json` format extracts from each page, as for `maxun_scrape` |
+| `scrape_options` | No | Page options for every page, without `mobile`. (Cloud only) Add `parsePdf: true` to also parse PDF links |
 | `wait` | No | Wait for the crawl to finish (default `true`). See [Long-running work](#long-running-work) |
 | `robot_name` | No | Name for the saved robot |
 
@@ -133,8 +140,9 @@ Searches the web.
 | `time_range` | No | `day`, `week`, `month` or `year` |
 | `country` | No | (Cloud only) Two-letter ISO 3166-1 alpha-2 country code, e.g. `us`, `de`, `gb` |
 | `lang` | No | (Cloud only) Two-letter ISO 639-1 language code, e.g. `en`, `de` |
-| `formats` | No | In `scrape` mode, output formats per result. Default `["markdown"]` |
-| `scrape_options` | No | In `scrape` mode, page options for every result, without `mobile` |
+| `formats` | No | In `scrape` mode, output formats per result, including (Cloud only) `json`. Default `["markdown"]` |
+| `json_options` | With `json` | (Cloud only) In `scrape` mode, what the `json` format extracts from each result, as for `maxun_scrape` |
+| `scrape_options` | No | In `scrape` mode, page options for every result, without `mobile`. (Cloud only) PDF results are parsed unless `parsePdf` is `false` |
 | `concurrency` | No | (Cloud only) In `scrape` mode, result pages scraped in parallel, 1 to 10 (default 3), capped by your plan |
 | `robot_name` | No | Name for the saved robot |
 
@@ -208,7 +216,7 @@ Lists the robots in your account (on Cloud, the team's robots when you [connect 
 Runs a robot or agent and returns its data. Waits up to 30 minutes on Cloud.
 
 :::info Maxun Cloud only
-`document_url`, adding formats at run time and run notices are Maxun Cloud only.
+`document_url`, `json_options`, adding formats at run time and run notices are Maxun Cloud only.
 :::
 
 
@@ -216,6 +224,7 @@ Runs a robot or agent and returns its data. Waits up to 30 minutes on Cloud.
 |---|---|---|
 | `robot_id` | Yes | The robot ID |
 | `formats` | No | Output formats for a scrape, crawl or search robot. On Cloud they are added to the robot's own formats |
+| `json_options` | No | (Cloud only) JSON options for this run, replacing the robot's own. Use with `json` in `formats` |
 | `params` | No | **Cloud only.** Input parameters for the robot's workflow |
 | `document_url` | No | (Cloud only) Document robots: a different public document URL to read on this run |
 

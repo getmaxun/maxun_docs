@@ -93,6 +93,37 @@ You can find the webhook integration option in the integration settings for each
 }
 ```
 
+#### Scrape, crawl and search content
+
+:::info Maxun Cloud only
+The `json` field and the PDF fields are available on Maxun Cloud only.
+:::
+
+Scrape, crawl and search robots send the content they captured in `data`:
+
+| Robot | Where the content is |
+|---|---|
+| Scrape | `markdown`, `html`, `links`, `summary`, `screenshot_visible` and `screenshot_fullpage` in `data`, for the formats the robot has. With the [`json` format](/robot/json-extraction), `json` holds the extracted object (or `null`). When the page was a [PDF](/robot/pdf-parsing), `page_metadata` has `contentType`, `numPages`, `totalPages` and `pdfOcr` |
+| Crawl | `extracted_data.crawl_data`, one entry per page |
+| Search | `extracted_data.search_data`, with one entry per result |
+
+Crawl pages and scraped search results have the same fields as in the [API](/api/cloud-api#get-a-run): the formats you asked for, `json` when you asked for it, a `warning` when something was only partly done, an `error` and `errorCode` for pages that failed, and `metadata` with `creditsUsed` and, for PDFs, `contentType` and `numPages`.
+
+```json
+{
+  "metadata": {
+    "url": "https://example.com/reports/q3.pdf",
+    "statusCode": 200,
+    "contentType": "application/pdf",
+    "title": "Q3 results",
+    "numPages": 12,
+    "creditsUsed": 16
+  },
+  "markdown": "# Q3 results\n…",
+  "json": { "revenue": 1250000, "quarter": "Q3 2026" }
+}
+```
+
 ### 2. Event: Run failed
 - Trigger: When a robot run fails. 
 

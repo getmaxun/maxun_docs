@@ -217,17 +217,44 @@ Robots built in the recorder are created in the dashboard; every other endpoint 
 
 ### Create a scrape robot
 
+:::info Maxun Cloud only
+The `json` format, `jsonOptions` and the PDF options `parsePdf` and `maxPdfPages` are Maxun Cloud only.
+:::
+
 `POST /robots/scrape`
 
 | Field | Required | Description |
 |---|---|---|
 | `url` | Yes | Page to scrape |
 | `name` | No | Defaults to `Scrape Robot - <hostname>` |
-| `formats` | No | Any of `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
+| `formats` | No | Any of `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`, `json`. Default `["markdown"]` |
+| `jsonOptions` | With `json` | `{ "prompt": "…", "schema": { … } }`: what the [`json` format](/robot/json-extraction) extracts. Needs a `prompt` (up to 5,000 characters), a `schema` (JSON Schema with `type: "object"` at the top), or both |
 | `smartQueries` | No | Questions to answer from the page |
-| `scrapeOptions` | No | How the page is loaded and cleaned: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`. See [Page Options](/robot/scrape#page-options) for limits |
+| `scrapeOptions` | No | How the page is loaded and cleaned: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`, and for [PDFs](/robot/pdf-parsing) `parsePdf` (default `true`) and `maxPdfPages` (1 to 500, default 50). See [Page Options](/robot/scrape#page-options) for limits |
 
-Unknown keys in `scrapeOptions`, or values out of range, return `400` with `error`, `field` and, for unknown keys, `allowedKeys`.
+Unknown keys in `scrapeOptions`, or values out of range, return `400` with `error`, `field` and, for unknown keys, `allowedKeys`. `json` without a `prompt` or `schema`, `jsonOptions` without `json` in `formats`, unknown `jsonOptions` keys and unsupported schemas also return `400`, with `field` set to `jsonOptions` or `jsonOptions.schema`.
+
+`formats` also accepts the JSON format as an object, `{ "type": "json", "prompt": "…", "schema": { … } }`. It is saved, and returned, as `"json"` plus `jsonOptions`.
+
+```bash
+curl -X POST https://app.maxun.dev/api/v1/robots/scrape \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/pricing",
+    "formats": ["markdown", "json"],
+    "jsonOptions": {
+      "prompt": "Every plan with its name and monthly price",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "plans": { "type": "array", "items": { "type": "object",
+            "properties": { "name": { "type": "string" }, "monthlyPrice": { "type": "number" } } } }
+        }
+      }
+    }
+  }'
+```
 
 <Tabs groupId="lang" queryString>
   <TabItem value="curl" label="cURL">
@@ -286,11 +313,12 @@ The options marked (Cloud only) and the validation below are Maxun Cloud only.
 | `useSitemap` | `true` | Also find pages through `sitemap.xml` |
 | `followLinks` | `true` | Follow links found on each page |
 | `respectRobots` | `true` | Obey `robots.txt` |
-| `outputFormats` | | What to capture from each page, from the scrape `formats` list |
+| `outputFormats` | | What to capture from each page, from the scrape `formats` list, including (Cloud only) `json` |
+| `jsonOptions` | | (Cloud only) What the `json` format extracts from each page, as for [scrape robots](#create-a-scrape-robot) |
 | `allowExternalLinks` | `false` | (Cloud only) Also follow links to other domains |
 | `ignoreQueryParameters` | `false` | (Cloud only) Treat URLs that differ only in their query string as one page |
 | `concurrency` | `3` | Pages processed in parallel, 1 to 10, capped by your [plan](/robot/crawl#external-links-query-parameters-and-concurrency) when the run starts |
-| `scrapeOptions` | | [Page options](/robot/scrape#page-options) for every page, without `mobile` |
+| `scrapeOptions` | | [Page options](/robot/scrape#page-options) for every page, without `mobile`. (Cloud only) `parsePdf` is `false` by default for crawls: set it to `true` to also [parse PDF links](/robot/pdf-parsing) |
 
 `includePaths` and `excludePaths` must be valid regular expressions. Unknown `crawlConfig` keys return `400` with the list of `allowedKeys`.
 
@@ -311,11 +339,12 @@ The options marked (Cloud only) and the validation below are Maxun Cloud only.
 | `filters.timeRange` | any time | `"day"`, `"week"`, `"month"` or `"year"` |
 | `filters.country` | | (Cloud only) ISO 3166-1 alpha-2 country code, e.g. `"us"` |
 | `filters.lang` | | (Cloud only) ISO 639-1 language code, e.g. `"en"` |
-| `outputFormats` | | In scrape mode, what to capture from each result |
-| `scrapeOptions` | | In scrape mode, [page options](/robot/scrape#page-options) for every result, without `mobile` |
+| `outputFormats` | | In scrape mode, what to capture from each result, including (Cloud only) `json` |
+| `jsonOptions` | | (Cloud only) In scrape mode, what the `json` format extracts from each result, as for [scrape robots](#create-a-scrape-robot) |
+| `scrapeOptions` | | In scrape mode, [page options](/robot/scrape#page-options) for every result, without `mobile`. (Cloud only) PDF results are [parsed](/robot/pdf-parsing) unless `parsePdf` is `false` |
 | `concurrency` | `3` | In scrape mode, result pages scraped in parallel, 1 to 10, capped by your plan |
 
-Unknown `searchConfig` or `filters` keys return `400` with the list of `allowedKeys`.
+Unknown `searchConfig` or `filters` keys return `400` with the list of `allowedKeys`. `json` in `discover` mode returns `400`.
 
 ### Create a document robot
 
@@ -339,7 +368,7 @@ curl -X POST https://app.maxun.dev/api/v1/robots/document-extract \
 
 ### Update, duplicate and delete
 
-- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `smartQueries` and `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones.
+- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `jsonOptions`, `smartQueries` and `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones.
 - **`POST /robots/{id}/duplicate`** with `url` (and optionally `name`) copies a robot onto a new URL. The schedule and webhooks are not copied.
 - **`DELETE /robots/{id}`** deletes the robot and its runs. Cancel queued or running runs first.
 
@@ -434,10 +463,10 @@ Building takes a minute or two, so `POST /agents` returns `202` with the agent i
 ### Start a run
 
 :::info Maxun Cloud only
-`documentUrl` and adding formats at run time are Maxun Cloud only.
+`documentUrl`, `jsonOptions` and adding formats at run time are Maxun Cloud only.
 :::
 
-`POST /robots/{id}/runs` takes optional `formats`, `params` (input parameter values) and, for document robots, `documentUrl` (Cloud only: read a different document on this run). On Maxun Cloud, `formats` are added to the robot's own formats rather than replacing them (see [Run-time Formats](/runs#run-time-formats)). It returns `202` at once. If your browser slots are busy, `status` is `queued` and the run starts when one frees up. Each run needs at least 1 credit.
+`POST /robots/{id}/runs` takes optional `formats`, `jsonOptions`, `params` (input parameter values) and, for document robots, `documentUrl` (Cloud only: read a different document on this run). On Maxun Cloud, `formats` are added to the robot's own formats rather than replacing them (see [Run-time Formats](/runs#run-time-formats)). `jsonOptions` **replaces** the robot's own [JSON options](/robot/json-extraction) for this run only; send it with `json` in `formats` if the robot doesn't already have it. It returns `202` at once. If your browser slots are busy, `status` is `queued` and the run starts when one frees up. Each run needs at least 1 credit.
 
 <Tabs groupId="lang" queryString>
   <TabItem value="curl" label="cURL">
@@ -504,7 +533,8 @@ The one-call scrape endpoint is available on Maxun Cloud only.
 |---|---|---|
 | `url` | Yes | Page to scrape |
 | `formats` | No | As for [scrape robots](#create-a-scrape-robot). Default `["markdown"]` |
-| `scrapeOptions` | No | [Page options](/robot/scrape#page-options) |
+| `jsonOptions` | With `json` | As for [scrape robots](#create-a-scrape-robot) |
+| `scrapeOptions` | No | [Page options](/robot/scrape#page-options), including the PDF options |
 | `smartQueries` | No | Questions to answer from the page |
 | `name` | No | Name for the robot. Defaults to `API Scrape: <page> [<hash>]` |
 | `timeout` | No | How long to wait for the result, in milliseconds: 1000 to 120000. Default `120000` |
@@ -512,7 +542,7 @@ The one-call scrape endpoint is available on Maxun Cloud only.
 
 - If the run finishes within `timeout`, the answer is `200` with the run and its `data`, like [Get a run](#get-a-run). A failed run is returned the same way, with its `status`, rather than as an error.
 - If it is still running, the answer is `202` with `id`, `status` and a `url` to poll.
-- Calls with the same `url`, `formats`, `scrapeOptions` and `smartQueries` reuse one robot, so they build up a run history instead of new robots.
+- Calls with the same `url`, `formats`, `jsonOptions`, `scrapeOptions` and `smartQueries` reuse one robot, so they build up a run history instead of new robots.
 - With `maxAge`, a successful run of that robot that finished within the last `maxAge` milliseconds (and after the robot was last changed) is returned at once, without using credits. Every response has `cached`: `true` when the result came from the cache.
 
 ```bash
@@ -560,6 +590,7 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
       "text": null,
       "links": ["https://example.com/signup"],
       "summary": null,
+      "json": null,
       "promptResult": "The Pro plan costs $49 per month.",
       "documentData": null,
       "metadata": [{ "statusCode": 200, "finalUrl": "https://example.com/pricing", "title": "Pricing", "description": "Plans and prices", "language": "en" }]
@@ -576,12 +607,13 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
 | `data.textData`, `data.listData` | Fields and list rows captured by recorder robots and agents |
 | `data.crawlData`, `data.searchData` | Crawl pages and search results |
 | `data.markdown` … `data.summary` | Page content in the formats you asked for |
+| `data.json` | (Cloud only) The [`json` format](/robot/json-extraction)'s result as an object, or `null` when extraction failed. Crawl pages and search results carry their own `json` |
 | `data.promptResult` | Answers to a scrape robot's `smartQueries` |
 | `data.documentData` | Fields from a document extract robot |
 | `isTruncated`, `notices` | (Cloud only) Why each extraction stopped. See [Notices and Truncation](/runs#notices-and-truncation) |
 | `error`, `errorCode` | For failed runs, the reason (last log line) and (Cloud only) a code such as `timeout` or `blocked`. See [Run Errors and Retries](/runs#run-errors-and-retries) |
 | `data.rawHtml` | The page's full HTML without cleaning |
-| `data.metadata` | A scrape's `statusCode`, `finalUrl`, `title`, `description` and `language`. Crawl pages and search results carry their own `metadata` |
+| `data.metadata` | A scrape's `statusCode`, `finalUrl`, `title`, `description` and `language`, and (Cloud only) for a PDF `contentType`, `numPages`, `totalPages` and `pdfOcr` (see [PDF Parsing](/robot/pdf-parsing#output)). Crawl pages and search results carry their own `metadata`, with `creditsUsed` |
 
 ### List, cancel and delete runs
 

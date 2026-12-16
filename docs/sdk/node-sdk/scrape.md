@@ -1,14 +1,14 @@
 ---
 id: sdk-scrape
 title: "Node.js: Scrape Websites to Markdown & HTML"
-description: "Scrape any webpage to Markdown, HTML, text, links, screenshots or AI summaries with the Maxun Node.js SDK."
+description: "Scrape any webpage or PDF to Markdown, HTML, text, links, screenshots, AI summaries or structured JSON with the Maxun Node.js SDK."
 sidebar_label: "Scrape"
 sidebar_position: 2
 ---
 
 # Scrape
 
-A scrape robot turns a web page into clean Markdown, HTML, plain text, a list of links, an AI summary or screenshots.
+A scrape robot turns a web page into clean Markdown, HTML, plain text, a list of links, an AI summary, screenshots or (on Maxun Cloud) structured JSON. On Maxun Cloud it also reads PDFs.
 
 ```javascript
 import { Maxun } from 'maxun-sdk';
@@ -37,6 +37,7 @@ Choose what you want back with `formats`. The default is `['markdown']`.
 | `summary` | `result.summary` | An AI-written summary of the page |
 | `screenshot-visible` | `result.screenshots` | A screenshot of the visible part of the page |
 | `screenshot-fullpage` | `result.screenshots` | A screenshot of the whole page |
+| `json` | `result.json` | (Cloud only) Structured data shaped by `jsonOptions`. See [JSON format](#json-format) |
 
 Ask for as many formats as you need in one robot:
 
@@ -78,6 +79,85 @@ const result = await robot.run();
 console.log(result.summary);
 ```
 
+## JSON format
+
+:::info Maxun Cloud only
+The `json` format is available on Maxun Cloud only. Against self-hosted Maxun, the SDK throws `CloudOnlyError` before sending anything.
+:::
+
+Add `'json'` to `formats` and say what to extract in `jsonOptions`: a `prompt`, a JSON `schema`, or both. The result is an object in `result.json`.
+
+```javascript
+const robot = await maxun.scrape('Pricing data', 'https://example.com/pricing', {
+  formats: ['json'],
+  jsonOptions: {
+    prompt: 'Every plan with its name, monthly price in USD and whether it has SSO',
+    schema: {
+      type: 'object',
+      properties: {
+        plans: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              monthlyPrice: { type: 'number' },
+              sso: { type: 'boolean' },
+            },
+            required: ['name'],
+          },
+        },
+      },
+    },
+  },
+});
+
+const result = await robot.run();
+console.log(result.json.plans);
+```
+
+- `prompt` alone is enough: Maxun works out the shape of the result from it. Up to 5,000 characters.
+- `schema` must have `type: 'object'` at the top and uses the [supported JSON Schema keywords](/robot/agent#json-schema), up to 32 KB.
+- `schema` can also be a [Zod](https://zod.dev) schema. It is converted to JSON Schema in the SDK, with Zod 4's own converter or, for Zod 3, with `zod-to-json-schema` (install it yourself). Unions of different shapes, tuples and recursive schemas can't be converted and throw a `TypeError`.
+- `'json'` without `jsonOptions`, or `jsonOptions` without `'json'`, throws a `TypeError`. Pass the format as the string `'json'`, not as an object in `formats`.
+
+```javascript
+import { z } from 'zod';
+
+const Product = z.object({
+  name: z.string(),
+  price: z.number(),
+  inStock: z.boolean().optional(),
+});
+
+const robot = await maxun.scrape('Product', 'https://shop.example.com/item/42', {
+  formats: ['markdown', 'json'],
+  jsonOptions: { schema: Product },
+});
+```
+
+If extraction fails on a run, `result.json` is `null` and the run has a `json_extraction_failed` notice. Each scrape with a `json` result costs 4 credits on top of the page. See [JSON Format](/robot/json-extraction) for limits.
+
+## PDFs
+
+:::info Maxun Cloud only
+PDF parsing is available on Maxun Cloud only. Setting `parsePdf` or `maxPdfPages` against self-hosted Maxun throws `CloudOnlyError`.
+:::
+
+When the URL is a PDF, Maxun downloads it and returns it in your formats (`markdown`, `html`, `text`, `links`, `summary`, `json`; not screenshots or `rawHtml`). It costs 1 credit per parsed page.
+
+```javascript
+const robot = await maxun.scrape('Annual report', 'https://example.com/reports/annual-2025.pdf', {
+  formats: ['markdown', 'summary'],
+  pageOptions: { maxPdfPages: 20 },
+});
+
+const result = await robot.run();
+console.log(result.markdown);
+```
+
+Parsing is on by default; pass `pageOptions: { parsePdf: false }` to turn it off. The run's metadata has `contentType: 'application/pdf'`, `numPages` and, when the document was cut off at `maxPdfPages`, `totalPages`. See [PDF Parsing](/robot/pdf-parsing) for limits and error codes.
+
 ## Smart Queries
 
 A Smart Query is a question about the page. Maxun scrapes the page, then an LLM answers your question on every run.
@@ -107,6 +187,7 @@ console.log(result.smartQueryResult);
 | Option | Default | Description |
 |---|---|---|
 | `formats` | `['markdown']` | Output formats (see above) |
+| `jsonOptions` | none | (Cloud only) `{ prompt, schema }` for the `json` format. See [JSON format](#json-format) |
 | `smartQueries` | none | A question an LLM answers about the page on every run |
 | `monitor` | `false` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
 | `pageOptions` | none | How the page is loaded and cleaned. See [Page options](#page-options) |
@@ -145,6 +226,8 @@ await robot.update({ pageOptions: { waitFor: 2000 } }); // change later; null cl
 | `cookies` | `{ name, value, domain?, path? }`; `domain` defaults to the page's host | Up to 100 |
 | `blockAds` | Block requests to common ad and tracker hosts | |
 | `mobile` | Phone viewport and user agent (scrape only) | |
+| `parsePdf` | (Cloud only) Parse the URL when it is a PDF (default `true`; `false` for crawls) | |
+| `maxPdfPages` | (Cloud only) Parse at most this many pages of each PDF (default 50) | 1 to 500 |
 
 The SDK checks these before sending anything; unknown keys throw a `TypeError`. See [Scrape](/robot/scrape#page-options) for details.
 
@@ -161,11 +244,18 @@ const result = await robot.run({ formats: ['html'] });
 console.log(result.html);
 ```
 
+On Maxun Cloud, you can also pass `jsonOptions` for one run. It replaces the robot's own `jsonOptions` for that run:
+
+```javascript
+const result = await robot.run({ formats: ['json'], jsonOptions: { prompt: 'Only the plan names' } });
+console.log(result.json);
+```
+
 If the run fails, `run()` throws `RunFailedError`. See [Robot Management](./sdk-robot) for run history, schedules and webhooks.
 
 ## LLM settings (self-hosted)
 
-Self-hosted Maxun has no built-in LLM, so `summary` and Smart Queries need one:
+Self-hosted Maxun has no built-in LLM, so `summary` and Smart Queries need one (the `json` format is Maxun Cloud only):
 
 ```javascript
 const robot = await maxun.scrape('Pricing plans', 'https://example.com/pricing', {

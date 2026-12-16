@@ -46,6 +46,8 @@ Adding formats when starting a run is available on Maxun Cloud only.
 
 Formats you pass when starting a run (`formats` in the API, SDK and MCP) are **added** to the formats the robot is saved with, so one run can ask for more than the robot stores. This applies to scrape robots and to the `outputFormats` of crawl and search robots.
 
+With `json` you can also pass `jsonOptions` (`json_options` in Python and MCP). It **replaces** the robot's own [JSON options](/robot/json-extraction) for that run only.
+
 ## Notices and Truncation
 
 :::info Maxun Cloud only
@@ -63,7 +65,7 @@ Every run reports why each list, crawl, search or scrape step stopped, in `notic
 }
 ```
 
-Each notice has `action` (`scrapeList`, `crawl`, `search` or `scrape`), `stopReason`, `truncated`, `itemsCollected`, and optionally `listKey` and `detail`.
+Each notice has `action` (`scrapeList`, `crawl`, `search` or `scrape`), `stopReason`, `truncated`, `itemsCollected`, and optionally `listKey`, `detail` and `errorCode`.
 
 | `stopReason` | Meaning |
 |---|---|
@@ -76,6 +78,8 @@ Each notice has `action` (`scrapeList`, `crawl`, `search` or `scrape`), `stopRea
 | `page_limit_default_applied` | A crawl had no valid page limit, so the default of 50 pages was used |
 | `http_error` | A page answered with an HTTP status of 400 or above (`detail` names the status and URL); its content is still returned |
 | `context_truncated` | A document or page was too long for the AI and was shortened |
+| `json_extraction_failed` | The [`json` format](/robot/json-extraction) returned no result for some pages (`json` is `null`, no JSON credits charged) |
+| `pdf_truncated` | A [PDF](/robot/pdf-parsing) was longer than `maxPdfPages` or the OCR limit, so only its first pages were parsed |
 
 ## Run Errors and Retries
 

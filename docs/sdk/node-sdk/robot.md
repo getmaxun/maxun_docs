@@ -70,6 +70,7 @@ Read outputs as properties:
 |---|---|
 | `result.runId`, `result.status` | Every run |
 | `result.markdown`, `.html`, `.text`, `.links`, `.summary` | Scrape and document parse robots |
+| `result.json` | Scrape robots with the `json` format (Cloud only) |
 | `result.smartQueryResult` | Scrape robots with Smart Queries |
 | `result.textData` | `captureText` |
 | `result.listData` | `captureList` and prompt extraction |
@@ -86,12 +87,13 @@ A property for an output the run didn't produce is `undefined` or empty, so it i
 ```javascript
 await robot.run({ formats: ['markdown', 'html'] });          // different formats, this run only
 await robot.run({ smartQueries: 'Which plan has SSO?' });    // a question, this run only (scrape)
+await robot.run({ formats: ['json'], jsonOptions: { prompt: 'Plan names' } }); // JSON options, this run only (Cloud only)
 await robot.run({ timeout: 600000 });                        // stop waiting after 10 minutes
 ```
 
 `timeout` is in milliseconds. The run keeps going on Maxun after `run()` stops waiting. Read it later with `getLatestRun()`.
 
-On Maxun Cloud, `formats` are added to the robot's own formats, and document robots also take `documentUrl` to read a different document on one run (Cloud only).
+On Maxun Cloud, `formats` are added to the robot's own formats, `jsonOptions` replaces the robot's own for that run, and document robots also take `documentUrl` to read a different document on one run (Cloud only).
 
 ### Truncated results
 
