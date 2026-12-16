@@ -38,7 +38,7 @@ Unlike [Smart Queries](/robot/scrape#smart-queries), which answer a question in 
 | `prompt` | What to extract, in plain English. Up to 5,000 characters |
 | `schema` | A [JSON Schema](#schema) for the result, with `type: "object"` at the top |
 
-`json` needs a `prompt`, a `schema`, or both. Sending `json` without either, or `jsonOptions` without `json` in the formats, is rejected with a `400`.
+`json` needs a `prompt`, a `schema`, or both. Sending `json` without either, `jsonOptions` without `json` in the formats, or keys other than `prompt` and `schema` (such as `systemPrompt`), is rejected with a `400`.
 
 ```json
 {
@@ -67,7 +67,7 @@ Unlike [Smart Queries](/robot/scrape#smart-queries), which answer a question in 
 }
 ```
 
-The API also accepts the format as an object, `{ "type": "json", "prompt": "…", "schema": { … } }`, inside `formats`. It is turned into `"json"` plus `jsonOptions` when the robot is saved, and is always returned in that form.
+The API also accepts the format as an object, `{ "type": "json", "prompt": "…", "schema": { … } }`, inside `formats`. It is turned into `"json"` plus `jsonOptions` when the robot is saved, and is always returned that way. Sending both the object form and `jsonOptions` is a `400`. The Node and Python SDKs only take the string `"json"` with `jsonOptions` / `json_options`.
 
 ### Prompt only
 
@@ -140,9 +140,10 @@ Each crawl page and search result shows what it cost in `metadata.creditsUsed`. 
 |---|---|
 | `prompt` | 5,000 characters |
 | `schema` | 32 KB, 6 levels of nesting, 200 properties |
-| Page content read by the model | About 48,000 characters of Markdown per web page, 96,000 per PDF. Longer content is cut and a `context_truncated` notice is added |
+| Page content read by the model | Up to 4 chunks of 12,000 characters of Markdown per web page (about 48,000 characters), up to 8 chunks per PDF, split at page boundaries. Longer content is cut and a `context_truncated` notice is added |
 | Result size | 256 KB per page. A larger result becomes `null` with a `warning` |
-| Time per page | 120 seconds |
+| Time per page | 60 seconds per model call, 120 seconds per page |
+| Pages extracted at once | 4 per run |
 
 - In search robots, `json` needs `mode: "scrape"`. Discover mode doesn't open pages, so it is rejected with a `400`.
 - The model is managed by Maxun Cloud: `llmProvider` and the other `llm*` options are rejected.

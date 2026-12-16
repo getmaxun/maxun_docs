@@ -109,7 +109,7 @@ for page in result.search_data["Search Results"]["results"]:
     print(page["metadata"]["url"], page.get("json"))
 ```
 
-`json` is not available in discover mode. See [JSON Format](/robot/json-extraction) and [PDF Parsing](/robot/pdf-parsing).
+`json` is not available in discover mode, and the SDK rejects it there. `json_options` is set when the robot is created, or for a single run with `run()`. See [JSON Format](/robot/json-extraction) and [PDF Parsing](/robot/pdf-parsing).
 
 ## Time range
 

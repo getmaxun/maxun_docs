@@ -49,7 +49,7 @@ PDF options are [page options](/robot/scrape#page-options): `scrapeOptions` in t
 
 Pages after `maxPdfPages` are left out and not charged. The result has `totalPages` (the length of the document) next to `numPages` (the pages parsed) and a `warning`, and the run gets a `pdf_truncated` [notice](/runs#notices-and-truncation).
 
-`headers` and `cookies` from the page options are sent with the PDF download. Cookies are only sent to the PDF's own host.
+`headers` and `cookies` from the page options are sent with the PDF download. Headers are only sent to the original host, not after a redirect to another one, and cookies only to the hosts they match.
 
 ## Formats
 
@@ -125,7 +125,7 @@ The page count is only known after the download, so a run checks that you have c
 
 ## Errors
 
-In a crawl, a PDF that can't be parsed becomes a page with `error` and `errorCode`, and the rest of the run carries on. In a search, it is replaced by another result when there is one to spare. In a scrape robot, the run returns no content and the error is reported in its [notices](/runs#notices-and-truncation), with the code at the start of `detail` (for example `PDF_TOO_LARGE: …`).
+In a crawl, a PDF that can't be parsed becomes a page with `error` and `errorCode`, a [notice](/runs#notices-and-truncation) is added, and the run still succeeds. In a search, it is replaced by another result when there is one to spare. In a scrape robot, there is nothing to return, so the run **fails** with the error `PDF could not be read: <detail>`, and its notices keep the `errorCode`. Nothing is charged for a PDF that couldn't be read.
 
 | `errorCode` | Meaning |
 |---|---|

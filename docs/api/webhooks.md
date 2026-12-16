@@ -99,13 +99,13 @@ You can find the webhook integration option in the integration settings for each
 The `json` field and the PDF fields are available on Maxun Cloud only.
 :::
 
-Scrape, crawl and search robots send the content they captured in `data`:
+What scrape, crawl and search robots send in `data`:
 
-| Robot | Where the content is |
+| Robot | Fields |
 |---|---|
-| Scrape | `markdown`, `html`, `links`, `summary`, `screenshot_visible` and `screenshot_fullpage` in `data`, for the formats the robot has. With the [`json` format](/robot/json-extraction), `json` holds the extracted object (or `null`). When the page was a [PDF](/robot/pdf-parsing), `page_metadata` has `contentType`, `numPages`, `totalPages` and `pdfOcr` |
-| Crawl | `extracted_data.crawl_data`, one entry per page |
-| Search | `extracted_data.search_data`, with one entry per result |
+| Scrape | `json`: the [`json` format](/robot/json-extraction)'s result (or `null`), only when the run asked for `json`. `page_metadata`: the page's `statusCode`, `title`, `creditsUsed`, `warning` and, for a [PDF](/robot/pdf-parsing), `contentType`, `numPages`, `totalPages` and `pdfOcr`. `warning`: set when something was only partly done. The page content itself (`markdown`, `html`, `links`, `summary`) is not in the webhook: fetch it with [`GET /runs/{runId}`](/api/cloud-api#get-a-run) |
+| Crawl | `extracted_data.crawl_data`, one entry per page, with its content |
+| Search | `extracted_data.search_data`, with one entry per result and its content |
 
 Crawl pages and scraped search results have the same fields as in the [API](/api/cloud-api#get-a-run): the formats you asked for, `json` when you asked for it, a `warning` when something was only partly done, an `error` and `errorCode` for pages that failed, and `metadata` with `creditsUsed` and, for PDFs, `contentType` and `numPages`.
 

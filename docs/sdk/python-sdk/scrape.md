@@ -110,7 +110,7 @@ print(result.json["plans"])
 - `prompt` alone is enough: Maxun works out the shape of the result from it. Up to 5,000 characters.
 - `schema` must have `"type": "object"` at the top and uses the [supported JSON Schema keywords](/robot/agent#json-schema), up to 32 KB.
 - `schema` can also be a [Pydantic](https://docs.pydantic.dev) model class; the SDK sends its `model_json_schema()`.
-- `"json"` without `json_options`, or `json_options` without `"json"`, raises an error before anything is sent.
+- `"json"` without `json_options`, or `json_options` without `"json"`, raises `ValueError`. Pass the format as the string `"json"`, not as a dict in `formats`.
 
 ```python
 from pydantic import BaseModel
@@ -243,6 +243,13 @@ On Maxun Cloud, you can also pass `json_options` for one run. It replaces the ro
 ```python
 result = await robot.run(formats=["json"], json_options={"prompt": "Only the plan names"})
 print(result.json)
+```
+
+To change the robot itself, use `set_json_options()`. Pass `formats` to add or drop `"json"` in the same update, and `None` to clear the options:
+
+```python
+await robot.set_json_options({"prompt": "Plan names and monthly prices"}, formats=["markdown", "json"])
+await robot.set_json_options(None, formats=["markdown"])   # stop extracting JSON
 ```
 
 If the run fails, `run()` raises `RunFailedError`. See [Robot Management](./sdk-robot) for run history, schedules and webhooks.

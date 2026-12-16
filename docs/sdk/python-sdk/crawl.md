@@ -96,7 +96,7 @@ for page in result.crawl_data:
     print("credits:", meta.get("creditsUsed"))
 ```
 
-A page whose extraction failed has `json` set to `None` and a `warning`. A PDF that can't be read has an `error` and an `errorCode` such as `PDF_DOWNLOAD_FAILED` or `PDF_TOO_LARGE`. Each page with a `json` result costs 4 extra credits. See [JSON Format](/robot/json-extraction) and [PDF Parsing](/robot/pdf-parsing).
+A page whose extraction failed has `json` set to `None` and a `warning`. A PDF that can't be read has an `error` and an `errorCode` such as `PDF_DOWNLOAD_FAILED` or `PDF_TOO_LARGE`. Each page with a `json` result costs 4 extra credits. `json_options` is set when the crawl robot is created; the SDK can only change it later on scrape robots (or for a single run with `run()`). See [JSON Format](/robot/json-extraction) and [PDF Parsing](/robot/pdf-parsing).
 
 ## Crawl modes
 

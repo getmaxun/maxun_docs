@@ -90,7 +90,7 @@ PDF parsing in scrape robots is available on Maxun Cloud only.
 
 When the URL is a PDF (a `.pdf` link, a `Content-Type: application/pdf` response or a link that starts a download), Maxun downloads it and returns it in your formats: `markdown`, `html`, `text`, `links`, `summary` and `json`. Screenshots and `rawHtml` aren't available for PDFs. `data.metadata` then has `contentType`, `numPages` and, for a cut-off document, `totalPages`.
 
-A PDF costs 1 credit per parsed page, up to `maxPdfPages` (default 50). Set `parsePdf: false` to turn it off. See [PDF Parsing](/robot/pdf-parsing) for limits and errors.
+A PDF costs 1 credit per parsed page, up to `maxPdfPages` (default 50). If the PDF can't be downloaded or read, the run fails with `PDF could not be read: …` and nothing is charged. Set `parsePdf: false` to turn it off. See [PDF Parsing](/robot/pdf-parsing) for limits and errors.
 
 ## When to Use Scrape
 - Fast content extraction  

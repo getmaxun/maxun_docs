@@ -208,6 +208,7 @@ Robots built in the recorder are created in the dashboard; every other endpoint 
 | `type` | `extract` (built in the recorder), `agent`, `scrape`, `crawl`, `search`, `doc-extract` or `doc-parse` |
 | `status` | `ready`. Agents can also be `creating` or `failed`, with the reason in `error` |
 | `smartQueries` | Scrape robots only: questions answered from the page |
+| `jsonOptions` | (Cloud only) Scrape, crawl and search robots: what the [`json` format](/robot/json-extraction) extracts, or `null` |
 | `prompt`, `deepExtraction` | Agents only |
 | `schedule`, `monitoring`, `webhooks` | See [Schedules](#schedules), [Monitoring](#monitoring) and [Webhooks](#webhooks) |
 
@@ -368,7 +369,7 @@ curl -X POST https://app.maxun.dev/api/v1/robots/document-extract \
 
 ### Update, duplicate and delete
 
-- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `jsonOptions`, `smartQueries` and `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones.
+- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `jsonOptions`, `smartQueries` and `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones. Sending `formats` without `json` also removes a scrape robot's `jsonOptions`; `jsonOptions: null` inside `crawlConfig` or `searchConfig` clears it.
 - **`POST /robots/{id}/duplicate`** with `url` (and optionally `name`) copies a robot onto a new URL. The schedule and webhooks are not copied.
 - **`DELETE /robots/{id}`** deletes the robot and its runs. Cancel queued or running runs first.
 
@@ -466,7 +467,7 @@ Building takes a minute or two, so `POST /agents` returns `202` with the agent i
 `documentUrl`, `jsonOptions` and adding formats at run time are Maxun Cloud only.
 :::
 
-`POST /robots/{id}/runs` takes optional `formats`, `jsonOptions`, `params` (input parameter values) and, for document robots, `documentUrl` (Cloud only: read a different document on this run). On Maxun Cloud, `formats` are added to the robot's own formats rather than replacing them (see [Run-time Formats](/runs#run-time-formats)). `jsonOptions` **replaces** the robot's own [JSON options](/robot/json-extraction) for this run only; send it with `json` in `formats` if the robot doesn't already have it. It returns `202` at once. If your browser slots are busy, `status` is `queued` and the run starts when one frees up. Each run needs at least 1 credit.
+`POST /robots/{id}/runs` takes optional `formats`, `jsonOptions`, `params` (input parameter values) and, for document robots, `documentUrl` (Cloud only: read a different document on this run). On Maxun Cloud, `formats` are added to the robot's own formats rather than replacing them (see [Run-time Formats](/runs#run-time-formats)). `jsonOptions` **replaces** the robot's own [JSON options](/robot/json-extraction) for this run only. `json` in `formats` needs `jsonOptions` in the request or on the robot, otherwise the request is a `400`. Unknown format values return `400`; an empty `formats` array means no override. It returns `202` at once. If your browser slots are busy, `status` is `queued` and the run starts when one frees up. Each run needs at least 1 credit.
 
 <Tabs groupId="lang" queryString>
   <TabItem value="curl" label="cURL">
@@ -591,6 +592,7 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
       "links": ["https://example.com/signup"],
       "summary": null,
       "json": null,
+      "warning": null,
       "promptResult": "The Pro plan costs $49 per month.",
       "documentData": null,
       "metadata": [{ "statusCode": 200, "finalUrl": "https://example.com/pricing", "title": "Pricing", "description": "Plans and prices", "language": "en" }]
@@ -608,6 +610,7 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
 | `data.crawlData`, `data.searchData` | Crawl pages and search results |
 | `data.markdown` … `data.summary` | Page content in the formats you asked for |
 | `data.json` | (Cloud only) The [`json` format](/robot/json-extraction)'s result as an object, or `null` when extraction failed. Crawl pages and search results carry their own `json` |
+| `data.warning` | (Cloud only) What was only partly done, such as a cut-off PDF or a failed JSON extraction, or `null` |
 | `data.promptResult` | Answers to a scrape robot's `smartQueries` |
 | `data.documentData` | Fields from a document extract robot |
 | `isTruncated`, `notices` | (Cloud only) Why each extraction stopped. See [Notices and Truncation](/runs#notices-and-truncation) |

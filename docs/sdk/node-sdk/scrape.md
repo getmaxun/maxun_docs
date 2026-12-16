@@ -251,6 +251,13 @@ const result = await robot.run({ formats: ['json'], jsonOptions: { prompt: 'Only
 console.log(result.json);
 ```
 
+To change the robot itself, use `update()`. Send `meta.formats` in the same call to add or drop `'json'`, and `null` to clear the options:
+
+```javascript
+await robot.update({ jsonOptions: { prompt: 'Plan names and monthly prices' }, meta: { formats: ['markdown', 'json'] } });
+await robot.update({ jsonOptions: null, meta: { formats: ['markdown'] } });   // stop extracting JSON
+```
+
 If the run fails, `run()` throws `RunFailedError`. See [Robot Management](./sdk-robot) for run history, schedules and webhooks.
 
 ## LLM settings (self-hosted)
