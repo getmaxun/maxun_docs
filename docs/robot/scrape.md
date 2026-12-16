@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem';
 
 # Scrape
 
-Convert any webpage into clean HTML, LLM-ready Markdown, text, links, AI summaries or screenshots. Ask questions about a page with Smart Queries.
+Convert any webpage into clean HTML, LLM-ready Markdown, text, links, AI summaries, screenshots or structured JSON. Ask questions about a page with Smart Queries. PDF links are parsed too.
 
 ## How It Works
 
@@ -31,6 +31,7 @@ Convert any webpage into clean HTML, LLM-ready Markdown, text, links, AI summari
 | `summary` | An AI-written summary of the page |
 | `screenshot-visible`  | A screenshot of the visible part of the page |
 | `screenshot-fullpage`| A screenshot of the whole page |
+| `json` | (Cloud only) Structured data shaped by a prompt or JSON Schema. See [JSON Format](#json-format) |
 
 ### Page Metadata
 
@@ -58,8 +59,38 @@ Control how the page is loaded and cleaned. In the dashboard, open the **Configu
 | `cookies` | Cookies | `{ name, value, domain?, path? }` set before the page loads. `domain` defaults to the page's host | Up to 100 |
 | `mobile` | Mobile | Load the page with a mobile viewport (390x844) and a mobile user agent | Scrape only |
 | `blockAds` | Block ads | Block requests to common ad and tracker hosts | |
+| `parsePdf` | Parse PDFs | (Cloud only) Parse the URL when it is a PDF. See [PDFs](#pdfs) | Default `true` |
+| `maxPdfPages` | Max PDF pages | (Cloud only) Parse at most this many pages of a PDF | 1 to 500, default 50 |
 
-[Crawl](/robot/crawl#page-options) and [Search](/robot/search/search-configuration#page-options) robots accept the same options for every page, except `mobile`. Unknown keys and out-of-range values are rejected with a `400` by the API.
+[Crawl](/robot/crawl#page-options) and [Search](/robot/search/search-configuration#page-options) robots accept the same options for every page, except `mobile`. For crawls, `parsePdf` is off by default. Unknown keys and out-of-range values are rejected with a `400` by the API.
+
+## JSON Format
+
+:::info Maxun Cloud only
+The `json` format is available on Maxun Cloud only.
+:::
+
+Add `json` to the formats and describe the data you want with a prompt, a JSON Schema or both, in `jsonOptions`. The run's `data.json` holds the result as an object:
+
+```json
+{
+  "url": "https://example.com/pricing",
+  "formats": ["json"],
+  "jsonOptions": { "prompt": "Every plan with its name and monthly price" }
+}
+```
+
+`json` costs 4 credits on top of the page (5 for a web page), only when a result is returned. See [JSON Format](/robot/json-extraction) for schemas, limits and examples.
+
+## PDFs
+
+:::info Maxun Cloud only
+PDF parsing in scrape robots is available on Maxun Cloud only.
+:::
+
+When the URL is a PDF (a `.pdf` link, a `Content-Type: application/pdf` response or a link that starts a download), Maxun downloads it and returns it in your formats: `markdown`, `html`, `text`, `links`, `summary` and `json`. Screenshots and `rawHtml` aren't available for PDFs. `data.metadata` then has `contentType`, `numPages` and, for a cut-off document, `totalPages`.
+
+A PDF costs 1 credit per parsed page, up to `maxPdfPages` (default 50). If the PDF can't be downloaded or read, the run fails with `PDF could not be read: …` and nothing is charged. Set `parsePdf: false` to turn it off. See [PDF Parsing](/robot/pdf-parsing) for limits and errors.
 
 ## When to Use Scrape
 - Fast content extraction  

@@ -34,7 +34,8 @@ Every option has a sensible default, so a name and a URL are enough to start.
 | `use_sitemap` | `True` | Also find pages through the site's `sitemap.xml` |
 | `follow_links` | `True` | Follow links found on each page |
 | `respect_robots` | `True` | Obey the site's `robots.txt` |
-| `formats` | `["markdown"]` | What to capture from each page: `markdown`, `html`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage` |
+| `formats` | `["markdown"]` | What to capture from each page: `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `json` (Cloud only), `screenshot-visible`, `screenshot-fullpage` |
+| `json_options` | none | (Cloud only) `{"prompt": ..., "schema": ...}` for the `json` format, sent as `crawlConfig.jsonOptions`. See [JSON and PDFs](#json-and-pdfs) |
 | `monitor` | `False` | Compare every run with the previous one. See [Monitoring](./sdk-monitoring) |
 
 ### Page options
@@ -65,6 +66,38 @@ robot = await maxun.crawl(
 )
 ```
 
+## JSON and PDFs
+
+:::info Maxun Cloud only
+The `json` format and PDF parsing are available on Maxun Cloud only. Against self-hosted Maxun, the SDK raises `CloudOnlyError` before sending anything.
+:::
+
+With `"json"` in `formats`, every page gets a `json` dict shaped by `json_options`, the same as for [scrape](./sdk-scrape#json-format). With only a `prompt`, the shape is worked out once per run, so every page has the same keys.
+
+Crawls skip PDF links unless you set `parse_pdf=True` in `page_options`. Each PDF found is then parsed like a page, at 1 credit per parsed PDF page (at most `max_pdf_pages`, default 50).
+
+```python
+robot = await maxun.crawl(
+    "Investor documents", "https://example.com/investors",
+    limit=30,
+    formats=["markdown", "json"],
+    json_options={"prompt": "Document title, date and the headline revenue figure"},
+    page_options={"parse_pdf": True, "max_pdf_pages": 10},
+)
+
+result = await robot.run()
+
+for page in result.crawl_data:
+    if page.get("error"):
+        continue
+    meta = page["metadata"]
+    kind = f"PDF, {meta['numPages']} pages" if meta.get("contentType") == "application/pdf" else "page"
+    print(meta["url"], kind, page.get("json"))
+    print("credits:", meta.get("creditsUsed"))
+```
+
+A page whose extraction failed has `json` set to `None` and a `warning`. A PDF that can't be read has an `error` and an `errorCode` such as `PDF_DOWNLOAD_FAILED` or `PDF_TOO_LARGE`. Each page with a `json` result costs 4 extra credits. `json_options` is set when the crawl robot is created; the SDK can only change it later on scrape robots (or for a single run with `run()`). See [JSON Format](/robot/json-extraction) and [PDF Parsing](/robot/pdf-parsing).
+
 ## Crawl modes
 
 `mode` decides how far the crawl may wander from the start URL.
@@ -92,7 +125,7 @@ for page in result.crawl_data:
     print(page.get("markdown"))
 ```
 
-Each page contains the formats you asked for (`markdown`, `html`, `text`, `links`, ...) plus `metadata` with the page's `url`, `title` and other meta tags. A page that could not be loaded has an `error` instead.
+Each page contains the formats you asked for (`markdown`, `html`, `text`, `links`, `json`, ...) plus `metadata` with the page's `url`, `title` and other meta tags, and on Maxun Cloud `creditsUsed`. A page that could not be loaded has an `error` (and on Maxun Cloud an `errorCode`) instead.
 
 :::tip
 Large crawls can take a while. `run()` waits until the crawl finishes. Pass `timeout=600` (seconds) to stop waiting sooner; the crawl keeps going on Maxun and you can read it later with `await robot.get_latest_run()`.

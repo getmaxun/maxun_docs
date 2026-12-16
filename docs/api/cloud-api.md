@@ -209,6 +209,7 @@ Robots built in the recorder are created in the dashboard; every other endpoint 
 | `type` | `extract` (built in the recorder), `agent`, `scrape`, `crawl`, `search`, `doc-extract` or `doc-parse` |
 | `status` | `ready`. Agents can also be `creating` or `failed`, with the reason in `error` |
 | `smartQueries` | Scrape robots only: questions answered from the page |
+| `jsonOptions` | (Cloud only) Scrape, crawl and search robots: what the [`json` format](/robot/json-extraction) extracts, or `null` |
 | `prompt`, `deepExtraction` | Agents only |
 | `schedule`, `monitoring`, `webhooks` | See [Schedules](#schedules), [Monitoring](#monitoring) and [Webhooks](#webhooks) |
 
@@ -218,17 +219,44 @@ Robots built in the recorder are created in the dashboard; every other endpoint 
 
 ### Create a scrape robot
 
+:::info Maxun Cloud only
+The `json` format, `jsonOptions` and the PDF options `parsePdf` and `maxPdfPages` are Maxun Cloud only.
+:::
+
 `POST /robots/scrape`
 
 | Field | Required | Description |
 |---|---|---|
 | `url` | Yes | Page to scrape |
 | `name` | No | Defaults to `Scrape Robot - <hostname>` |
-| `formats` | No | Any of `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
+| `formats` | No | Any of `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`, `json`. Default `["markdown"]` |
+| `jsonOptions` | With `json` | `{ "prompt": "…", "schema": { … } }`: what the [`json` format](/robot/json-extraction) extracts. Needs a `prompt` (up to 5,000 characters), a `schema` (JSON Schema with `type: "object"` at the top), or both |
 | `smartQueries` | No | Questions to answer from the page |
-| `scrapeOptions` | No | How the page is loaded and cleaned: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`. See [Page Options](/robot/scrape#page-options) for limits |
+| `scrapeOptions` | No | How the page is loaded and cleaned: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`, and for [PDFs](/robot/pdf-parsing) `parsePdf` (default `true`) and `maxPdfPages` (1 to 500, default 50). See [Page Options](/robot/scrape#page-options) for limits |
 
-Unknown keys in `scrapeOptions`, or values out of range, return `400` with `error`, `field` and, for unknown keys, `allowedKeys`.
+Unknown keys in `scrapeOptions`, or values out of range, return `400` with `error`, `field` and, for unknown keys, `allowedKeys`. `json` without a `prompt` or `schema`, `jsonOptions` without `json` in `formats`, unknown `jsonOptions` keys and unsupported schemas also return `400`, with `field` set to `jsonOptions` or `jsonOptions.schema`.
+
+`formats` also accepts the JSON format as an object, `{ "type": "json", "prompt": "…", "schema": { … } }`. It is saved, and returned, as `"json"` plus `jsonOptions`.
+
+```bash
+curl -X POST https://app.maxun.dev/api/v1/robots/scrape \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/pricing",
+    "formats": ["markdown", "json"],
+    "jsonOptions": {
+      "prompt": "Every plan with its name and monthly price",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "plans": { "type": "array", "items": { "type": "object",
+            "properties": { "name": { "type": "string" }, "monthlyPrice": { "type": "number" } } } }
+        }
+      }
+    }
+  }'
+```
 
 <Tabs groupId="lang" queryString>
   <TabItem value="curl" label="cURL">
@@ -287,11 +315,12 @@ The options marked (Cloud only) and the validation below are Maxun Cloud only.
 | `useSitemap` | `true` | Also find pages through `sitemap.xml` |
 | `followLinks` | `true` | Follow links found on each page |
 | `respectRobots` | `true` | Obey `robots.txt` |
-| `outputFormats` | | What to capture from each page, from the scrape `formats` list |
+| `outputFormats` | | What to capture from each page, from the scrape `formats` list, including (Cloud only) `json` |
+| `jsonOptions` | | (Cloud only) What the `json` format extracts from each page, as for [scrape robots](#create-a-scrape-robot) |
 | `allowExternalLinks` | `false` | (Cloud only) Also follow links to other domains |
 | `ignoreQueryParameters` | `false` | (Cloud only) Treat URLs that differ only in their query string as one page |
 | `concurrency` | `3` | Pages processed in parallel, 1 to 10, capped by your [plan](/robot/crawl#external-links-query-parameters-and-concurrency) when the run starts |
-| `scrapeOptions` | | [Page options](/robot/scrape#page-options) for every page, without `mobile` |
+| `scrapeOptions` | | [Page options](/robot/scrape#page-options) for every page, without `mobile`. (Cloud only) `parsePdf` is `false` by default for crawls: set it to `true` to also [parse PDF links](/robot/pdf-parsing) |
 
 `includePaths` and `excludePaths` must be valid regular expressions. Unknown `crawlConfig` keys return `400` with the list of `allowedKeys`.
 
@@ -312,11 +341,12 @@ The options marked (Cloud only) and the validation below are Maxun Cloud only.
 | `filters.timeRange` | any time | `"day"`, `"week"`, `"month"` or `"year"` |
 | `filters.country` | | (Cloud only) ISO 3166-1 alpha-2 country code, e.g. `"us"` |
 | `filters.lang` | | (Cloud only) ISO 639-1 language code, e.g. `"en"` |
-| `outputFormats` | | In scrape mode, what to capture from each result |
-| `scrapeOptions` | | In scrape mode, [page options](/robot/scrape#page-options) for every result, without `mobile` |
+| `outputFormats` | | In scrape mode, what to capture from each result, including (Cloud only) `json` |
+| `jsonOptions` | | (Cloud only) In scrape mode, what the `json` format extracts from each result, as for [scrape robots](#create-a-scrape-robot) |
+| `scrapeOptions` | | In scrape mode, [page options](/robot/scrape#page-options) for every result, without `mobile`. (Cloud only) PDF results are [parsed](/robot/pdf-parsing) unless `parsePdf` is `false` |
 | `concurrency` | `3` | In scrape mode, result pages scraped in parallel, 1 to 10, capped by your plan |
 
-Unknown `searchConfig` or `filters` keys return `400` with the list of `allowedKeys`.
+Unknown `searchConfig` or `filters` keys return `400` with the list of `allowedKeys`. `json` in `discover` mode returns `400`.
 
 ### Create a document robot
 
@@ -340,7 +370,7 @@ curl -X POST https://app.maxun.dev/api/v1/robots/document-extract \
 
 ### Update, duplicate and delete
 
-- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `smartQueries` and `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones.
+- **`PATCH /robots/{id}`** takes any of `name`, `url`, `formats`, `jsonOptions`, `smartQueries` and `scrapeOptions` (scrape; `null` clears them), `crawlConfig` (crawl) and `searchConfig` (search). Configs are merged into the current ones. Sending `formats` without `json` also removes a scrape robot's `jsonOptions`; `jsonOptions: null` inside `crawlConfig` or `searchConfig` clears it.
 - **`POST /robots/{id}/duplicate`** with `url` (and optionally `name`) copies a robot onto a new URL. The schedule and webhooks are not copied.
 - **`DELETE /robots/{id}`** deletes the robot and its runs. Cancel queued or running runs first.
 
@@ -435,10 +465,10 @@ Building takes a minute or two, so `POST /agents` returns `202` with the agent i
 ### Start a run
 
 :::info Maxun Cloud only
-`documentUrl` and adding formats at run time are Maxun Cloud only.
+`documentUrl`, `jsonOptions` and adding formats at run time are Maxun Cloud only.
 :::
 
-`POST /robots/{id}/runs` takes optional `formats`, `params` (input parameter values) and, for document robots, `documentUrl` (Cloud only: read a different document on this run). On Maxun Cloud, `formats` are added to the robot's own formats rather than replacing them (see [Run-time Formats](/runs#run-time-formats)). It returns `202` at once. If your browser slots are busy, `status` is `queued` and the run starts when one frees up. Each run needs at least 1 credit.
+`POST /robots/{id}/runs` takes optional `formats`, `jsonOptions`, `params` (input parameter values) and, for document robots, `documentUrl` (Cloud only: read a different document on this run). On Maxun Cloud, `formats` are added to the robot's own formats rather than replacing them (see [Run-time Formats](/runs#run-time-formats)). `jsonOptions` **replaces** the robot's own [JSON options](/robot/json-extraction) for this run only. `json` in `formats` needs `jsonOptions` in the request or on the robot, otherwise the request is a `400`. Unknown format values return `400`; an empty `formats` array means no override. It returns `202` at once. If your browser slots are busy, `status` is `queued` and the run starts when one frees up. Each run needs at least 1 credit.
 
 <Tabs groupId="lang" queryString>
   <TabItem value="curl" label="cURL">
@@ -505,7 +535,8 @@ The one-call scrape endpoint is available on Maxun Cloud only.
 |---|---|---|
 | `url` | Yes | Page to scrape |
 | `formats` | No | As for [scrape robots](#create-a-scrape-robot). Default `["markdown"]` |
-| `scrapeOptions` | No | [Page options](/robot/scrape#page-options) |
+| `jsonOptions` | With `json` | As for [scrape robots](#create-a-scrape-robot) |
+| `scrapeOptions` | No | [Page options](/robot/scrape#page-options), including the PDF options |
 | `smartQueries` | No | Questions to answer from the page |
 | `name` | No | Name for the robot. Defaults to `API Scrape: <page> [<hash>]` |
 | `timeout` | No | How long to wait for the result, in milliseconds: 1000 to 120000. Default `120000` |
@@ -513,7 +544,7 @@ The one-call scrape endpoint is available on Maxun Cloud only.
 
 - If the run finishes within `timeout`, the answer is `200` with the run and its `data`, like [Get a run](#get-a-run). A failed run is returned the same way, with its `status`, rather than as an error.
 - If it is still running, the answer is `202` with `id`, `status` and a `url` to poll.
-- Calls with the same `url`, `formats`, `scrapeOptions` and `smartQueries` reuse one robot, so they build up a run history instead of new robots.
+- Calls with the same `url`, `formats`, `jsonOptions`, `scrapeOptions` and `smartQueries` reuse one robot, so they build up a run history instead of new robots.
 - With `maxAge`, a successful run of that robot that finished within the last `maxAge` milliseconds (and after the robot was last changed) is returned at once, without using credits. Every response has `cached`: `true` when the result came from the cache.
 
 ```bash
@@ -561,6 +592,8 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
       "text": null,
       "links": ["https://example.com/signup"],
       "summary": null,
+      "json": null,
+      "warning": null,
       "promptResult": "The Pro plan costs $49 per month.",
       "documentData": null,
       "metadata": [{ "statusCode": 200, "finalUrl": "https://example.com/pricing", "title": "Pricing", "description": "Plans and prices", "language": "en" }]
@@ -577,13 +610,15 @@ Poll `GET /runs/{runId}` until `status` is `success`, `failed` or `aborted`, or 
 | `data.textData`, `data.listData` | Fields and list rows captured by recorder robots and agents |
 | `data.crawlData`, `data.searchData` | Crawl pages and search results |
 | `data.markdown` … `data.summary` | Page content in the formats you asked for |
+| `data.json` | (Cloud only) The [`json` format](/robot/json-extraction)'s result as an object, or `null` when extraction failed. Crawl pages and search results carry their own `json` |
+| `data.warning` | (Cloud only) What was only partly done, such as a cut-off PDF or a failed JSON extraction, or `null` |
 | `data.promptResult` | Answers to a scrape robot's `smartQueries` |
 | `data.documentData` | Fields from a document extract robot |
 | `data.batchScrapeData` | (Cloud only) For [batch scrape](#batch-scrape) runs, `{ data, errors, robotsBlocked }` as in the batch endpoints; `null` for other robots |
 | `isTruncated`, `notices` | (Cloud only) Why each extraction stopped. See [Notices and Truncation](/runs#notices-and-truncation) |
 | `error`, `errorCode` | For failed runs, the reason (last log line) and (Cloud only) a code such as `timeout` or `blocked`. See [Run Errors and Retries](/runs#run-errors-and-retries) |
 | `data.rawHtml` | The page's full HTML without cleaning |
-| `data.metadata` | A scrape's `statusCode`, `finalUrl`, `title`, `description` and `language`. Crawl pages and search results carry their own `metadata` |
+| `data.metadata` | A scrape's `statusCode`, `finalUrl`, `title`, `description` and `language`, and (Cloud only) for a PDF `contentType`, `numPages`, `totalPages` and `pdfOcr` (see [PDF Parsing](/robot/pdf-parsing#output)). Crawl pages and search results carry their own `metadata`, with `creditsUsed` |
 
 ### List, cancel and delete runs
 
@@ -616,8 +651,9 @@ Batch responses are flat: fields such as `id`, `status` and `data` sit at the to
 | Field | Required | Description |
 |---|---|---|
 | `urls` | Yes | URLs to scrape, at most 1000 after duplicates are removed |
-| `formats` | No | `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]` |
-| `scrapeOptions` | No | [Page options](/robot/scrape#page-options) for every page: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds` |
+| `formats` | No | `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `json`, `screenshot-visible`, `screenshot-fullpage`. Default `["markdown"]`. `{ "type": "json", "prompt": …, "schema": … }` may be given instead of `"json"` plus `jsonOptions` |
+| `jsonOptions` | With `json` | `{ prompt?, schema? }`: what to extract from every page with the [JSON format](/robot/json-extraction#jsonoptions). Required when `formats` has `json`, and only accepted then (`400` otherwise) |
+| `scrapeOptions` | No | [Page options](/robot/scrape#page-options) for every page: `onlyMainContent`, `waitFor`, `waitForSelector`, `timeout`, `includeTags`, `excludeTags`, `headers`, `cookies`, `mobile`, `blockAds`, and the [PDF options](/robot/batch-scrape#pdfs) `parsePdf` (default `true`) and `maxPdfPages` (1-500, default `50`) |
 | `concurrency` | No | Pages scraped at the same time, 1 to 10. Default `3`, capped by your [plan](/robot/batch-scrape#concurrency). `maxConcurrency` is accepted as an alias; sending both with different values is a `400` |
 | `respectRobots` | No | Skip URLs disallowed by each site's `robots.txt`. Default `false` |
 | `ignoreInvalidURLs` | No | Drop invalid URLs and start with the rest, listing them in `invalidURLs`. Default `true`. With `false`, any invalid URL rejects the request |
@@ -805,26 +841,27 @@ It answers `202` at once:
 | `status` | `scraping` (queued or running), `completed`, `failed` or `cancelled`. A job that stops because credits ran out is `failed` |
 | `total` | Number of URLs in the batch |
 | `completed` | URLs finished so far, including ones that failed or were skipped |
-| `creditsUsed` | Credits charged so far: one per page that loaded successfully |
+| `creditsUsed` | Credits charged so far for pages that loaded successfully: 1 per web page, 1 per parsed PDF page, plus 4 per page with a `json` result |
 | `expiresAt` | When the results are deleted, set by your plan's data retention |
 | `createdAt` | When the job started |
 | `completedAt` | When the job finished; absent while `scraping` |
 | `duration` | Seconds from `createdAt` to `completedAt`; absent while `scraping` |
 | `next` | URL of the next page of results. Present while there are more results, and always while the job is `scraping`. Follow it until it is absent |
-| `data` | Scraped pages. Each has the formats you asked for (`markdown`, `html`, `rawHtml`, `text`, `links`, `summary`), `screenshot` and `screenshotFullPage` URLs for screenshot formats, and `metadata` |
+| `data` | Scraped pages. Each has the formats you asked for (`markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `json`), `screenshot` and `screenshotFullPage` URLs for screenshot formats, `warning` when something was degraded, and `metadata` |
 
 `metadata` uses these field names:
 
 - every `<meta>` tag of the page, keyed by its `name` or `property` exactly as on the page (`og:title`, `og:image:width`, `twitter:card`, `viewport`, `generator`, `agent:*`, …), plus camelCase aliases for Open Graph tags the page has (`ogTitle`, `ogDescription`, `ogUrl`, `ogImage`, `ogSiteName`, `ogLocale`, `ogLocaleAlternate`, `ogAudio`, `ogVideo`, `ogDeterminer`)
 - `title`, `description`, `language`, `favicon`
 - `url` (the final URL, after redirects) and `sourceURL` (the URL from your list); `finalUrl` is the same as `url`
-- `scrapeId` (a unique id for the page), `statusCode` (`null` when unknown), `contentType` (the response's `Content-Type`, or `null`)
+- `scrapeId` (a unique id for the page), `statusCode` (`null` when unknown), `contentType` (the response's `Content-Type`, or `null`; `application/pdf` for a parsed PDF)
+- PDFs: `numPages` (pages parsed and billed), `totalPages` (only when cut off by `maxPdfPages`), `pdfOcr` and `author`
 - `proxyUsed`: `basic`, or `stealth` when the page was loaded with the stealth browser
 - `cacheState`: always `miss`. Pages are always fetched live, so there is no `cachedAt`
-- `creditsUsed`: the credits this page was charged (`0` when it wasn't)
+- `creditsUsed`: the credits this page was charged (`0` when it wasn't): 1, or 1 per parsed PDF page, plus 4 with a `json` result
 - `index` (position in your list), `scrapedAt`, `wordCount`, and `blocked: true` when the page showed a bot wall
 
-A page with a `statusCode` of `400` or above keeps its content but isn't charged.
+`json` is the page's [JSON format](/robot/json-extraction) result, or `null` when extraction failed (the page then has a `warning`, and a `json_extraction_failed` notice is recorded). A page with a `statusCode` of `400` or above keeps its content but isn't charged.
 
 A response holds at most `limit` results and at most 10MB, so it can have fewer results than `limit`. Always follow `next` rather than counting.
 
@@ -858,7 +895,7 @@ A response holds at most `limit` results and at most 10MB, so it can have fewer 
 }
 ```
 
-`errorCode` is a browser network code such as `ERR_NAME_NOT_RESOLVED`, `ERR_CONNECTION_REFUSED` or `ERR_NAVIGATION_TIMEOUT`, or one of `PAGE_TIMEOUT` (with `timedOut: true`), `INVALID_URL` or `NOT_A_PAGE` (with `skipped: true`). URLs disallowed by `robots.txt` (with `respectRobots`) are listed in `robotsBlocked` rather than in `errors`. None of these URLs are charged.
+`errorCode` is a browser network code such as `ERR_NAME_NOT_RESOLVED`, `ERR_CONNECTION_REFUSED` or `ERR_NAVIGATION_TIMEOUT`, or one of `PAGE_TIMEOUT` (with `timedOut: true`), `INVALID_URL` or `NOT_A_PAGE` (with `skipped: true`; PDFs too when `parsePdf` is `false`). A PDF that could not be read has `PDF_TOO_LARGE`, `PDF_DOWNLOAD_FAILED`, `URL_NOT_ALLOWED`, `NOT_A_PDF`, `PDF_ENCRYPTED` or `PDF_PARSE_FAILED`. URLs disallowed by `robots.txt` (with `respectRobots`) are listed in `robotsBlocked` rather than in `errors`. None of these URLs are charged.
 
 ### Cancel a batch scrape
 
@@ -883,7 +920,7 @@ A job that has already finished answers `409`:
 
 | Status | When | Body |
 |---|---|---|
-| `400` | Invalid request: missing or too many `urls`, an invalid format, page option or `webhook`, `concurrency` and `maxConcurrency` disagree | `{ success: false, error, field? }` |
+| `400` | Invalid request: missing or too many `urls`, an invalid format, page option or `webhook`, `json` without `jsonOptions` (or the reverse), an invalid prompt or schema, `concurrency` and `maxConcurrency` disagree | `{ success: false, error, field? }` |
 | `400` | Unknown keys | `{ success: false, error, allowedKeys }` |
 | `400` | Invalid URLs with `ignoreInvalidURLs: false` | `{ success: false, error, field, invalidURLs }` |
 | `400` | The batch can't finish within 6 hours at your plan's concurrency | `{ success: false, error, field: "urls", maxUrls, concurrency }` |

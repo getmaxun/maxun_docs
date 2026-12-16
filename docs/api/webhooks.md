@@ -95,6 +95,37 @@ You can find the webhook integration option in the integration settings for each
 }
 ```
 
+#### Scrape, crawl and search content
+
+:::info Maxun Cloud only
+The `json` field and the PDF fields are available on Maxun Cloud only.
+:::
+
+What scrape, crawl and search robots send in `data`:
+
+| Robot | Fields |
+|---|---|
+| Scrape | `json`: the [`json` format](/robot/json-extraction)'s result (or `null`), only when the run asked for `json`. `page_metadata`: the page's `statusCode`, `title`, `creditsUsed`, `warning` and, for a [PDF](/robot/pdf-parsing), `contentType`, `numPages`, `totalPages` and `pdfOcr`. `warning`: set when something was only partly done. The page content itself (`markdown`, `html`, `links`, `summary`) is not in the webhook: fetch it with [`GET /runs/{runId}`](/api/cloud-api#get-a-run) |
+| Crawl | `extracted_data.crawl_data`, one entry per page, with its content |
+| Search | `extracted_data.search_data`, with one entry per result and its content |
+
+Crawl pages and scraped search results have the same fields as in the [API](/api/cloud-api#get-a-run): the formats you asked for, `json` when you asked for it, a `warning` when something was only partly done, an `error` and `errorCode` for pages that failed, and `metadata` with `creditsUsed` and, for PDFs, `contentType` and `numPages`.
+
+```json
+{
+  "metadata": {
+    "url": "https://example.com/reports/q3.pdf",
+    "statusCode": 200,
+    "contentType": "application/pdf",
+    "title": "Q3 results",
+    "numPages": 12,
+    "creditsUsed": 16
+  },
+  "markdown": "# Q3 results\n…",
+  "json": { "revenue": 1250000, "quarter": "Q3 2026" }
+}
+```
+
 ### 2. Event: Run failed
 - Trigger: When a robot run fails. 
 
@@ -170,7 +201,7 @@ A [batch scrape](/robot/batch-scrape) job started with [`POST /api/v1/batch/scra
 | Event | When | `data` |
 |---|---|---|
 | `batch_scrape.started` | The job starts running | `[]` |
-| `batch_scrape.page` | A URL finishes | The scraped page as a one-item array, or `[]` with `error` set when the URL failed or was skipped |
+| `batch_scrape.page` | A URL finishes | The scraped page as a one-item array (with `json`, `warning` and PDF metadata when present, as in [Get a batch scrape](/api/cloud-api#get-a-batch-scrape)), or `[]` with `error` set when the URL failed or was skipped |
 | `batch_scrape.completed` | The job finishes | `[]` |
 | `batch_scrape.failed` | The job fails (for example credits ran out, or no URL could be scraped) or is cancelled | `[]`, with `error` set (`"Batch scrape was cancelled"` for a cancelled job) |
 

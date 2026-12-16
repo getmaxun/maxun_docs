@@ -39,8 +39,9 @@ const job = await maxun.batchScrape(urls, { formats: ['markdown'] }, { pollInter
 
 | Option | Default | Description |
 |---|---|---|
-| `formats` | `['markdown']` | What to capture from each page: `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `screenshot-visible`, `screenshot-fullpage` |
-| `scrapeOptions` | none | How each page is loaded and cleaned. Same keys as [scrape page options](./sdk-scrape#page-options), including `mobile` |
+| `formats` | `['markdown']` | What to capture from each page: `markdown`, `html`, `rawHtml`, `text`, `links`, `summary`, `json`, `screenshot-visible`, `screenshot-fullpage` |
+| `jsonOptions` | none | With `'json'` (and only then): `{ prompt?, schema? }` saying what to extract from every page; `schema` may be a JSON Schema object or a Zod schema. See [JSON Format](/robot/json-extraction) |
+| `scrapeOptions` | none | How each page is loaded and cleaned. Same keys as [scrape page options](./sdk-scrape#page-options), including `mobile`, plus `parsePdf` (default `true`) and `maxPdfPages` (1-500, default `50`) for [PDFs](/robot/batch-scrape#pdfs) |
 | `concurrency` | `3` | Pages scraped at the same time, 1 to 10. Capped by your [plan](/robot/batch-scrape#concurrency). `maxConcurrency` is an alias |
 | `respectRobots` | `false` | Skip URLs disallowed by each site's `robots.txt` |
 | `ignoreInvalidURLs` | `true` | Drop invalid URLs and start with the rest. With `false`, any invalid URL rejects the job |
@@ -48,6 +49,24 @@ const job = await maxun.batchScrape(urls, { formats: ['markdown'] }, { pollInter
 | `webhook` | none | A URL, or `{ url, headers, metadata, events, secret }`. See [Batch scrape webhooks](/api/webhooks#batch-scrape-webhooks) |
 
 A batch holds at most 1000 URLs, after duplicates are removed, and must be able to finish within 6 hours at your plan's concurrency. A batch that can't is rejected; the error says how many URLs fit. The SDK checks the options before sending, so a mistake such as an unknown key or a too-short webhook secret throws without calling Maxun.
+
+### JSON and PDFs
+
+```javascript
+const job = await maxun.batchScrape(
+  ['https://example.com/p/1', 'https://example.com/catalog.pdf'],
+  {
+    formats: ['json'],
+    jsonOptions: { prompt: 'Product name and price' },
+    scrapeOptions: { maxPdfPages: 20 }, // PDFs are parsed by default; parsePdf: false skips them
+  },
+);
+for (const page of job.data) {
+  console.log(page.metadata.url, page.json, page.metadata.numPages, page.metadata.creditsUsed);
+}
+```
+
+`'json'` and `jsonOptions` must come together; the SDK throws before sending otherwise. PDFs that can't be read are [errors](#errors) with a PDF `errorCode` such as `PDF_ENCRYPTED` or `PDF_TOO_LARGE`.
 
 ## Start and poll
 
@@ -83,7 +102,7 @@ const job = await maxun.waitForBatchScrape(id);
 console.log(job.status, job.data.length, 'pages');
 ```
 
-Each result has the formats you asked for and a `metadata` object with these fields: every `<meta>` tag of the page (`og:title`, `twitter:card`, …) and the `ogTitle`/`ogImage`/… aliases, `title`, `description`, `language`, `favicon`, `url` (final URL), `sourceURL` (the URL from your list), `finalUrl`, `scrapeId`, `statusCode`, `contentType`, `proxyUsed`, `cacheState`, `creditsUsed` (for that page), `index` (the URL's position in your list), `scrapedAt` and `blocked` when a bot wall was shown. A finished job also has `completedAt` and `duration` (seconds). See [Get a batch scrape](/api/cloud-api#get-a-batch-scrape) for every field.
+Each result has the formats you asked for and a `metadata` object with these fields: every `<meta>` tag of the page (`og:title`, `twitter:card`, …) and the `ogTitle`/`ogImage`/… aliases, `title`, `description`, `language`, `favicon`, `url` (final URL), `sourceURL` (the URL from your list), `finalUrl`, `scrapeId`, `statusCode`, `contentType`, `proxyUsed`, `cacheState`, `creditsUsed` (for that page), `index` (the URL's position in your list), `scrapedAt` and `blocked` when a bot wall was shown. Parsed PDFs add `numPages`, `totalPages` (only when cut off), `pdfOcr` and `author`. With `'json'`, each result has `json` (`null` when extraction failed), and `warning` is set when something was degraded. `creditsUsed` is 1 per web page or 1 per parsed PDF page, plus 4 with a `json` result. A finished job also has `completedAt` and `duration` (seconds). See [Get a batch scrape](/api/cloud-api#get-a-batch-scrape) for every field.
 
 ## Errors
 

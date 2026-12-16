@@ -66,6 +66,7 @@ Read outputs as attributes:
 |---|---|
 | `result.run_id`, `result.status` | Every run |
 | `result.markdown`, `.html`, `.text`, `.links`, `.summary` | Scrape and document parse robots |
+| `result.json` | Scrape robots with the `json` format (Cloud only) |
 | `result.smart_query_result` | Scrape robots with Smart Queries |
 | `result.text_data` | `capture_text` |
 | `result.list_data` | `capture_list` and prompt extraction |
@@ -82,12 +83,13 @@ An attribute for an output the run didn't produce is `None` or empty, so it is a
 ```python
 result = await robot.run(formats=["markdown", "html"])          # different formats, this run only
 result = await robot.run(smart_queries="Which plan has SSO?")   # a question, this run only (scrape)
+result = await robot.run(formats=["json"], json_options={"prompt": "Plan names"})  # JSON options, this run only (Cloud only)
 result = await robot.run(timeout=600)                            # stop waiting after 600 seconds
 ```
 
 With `timeout`, the run keeps going on Maxun after `run()` stops waiting. Read it later with `get_latest_run()`.
 
-On Maxun Cloud, `formats` are added to the robot's own formats, and document robots also take `document_url` to read a different document on one run (Cloud only).
+On Maxun Cloud, `formats` are added to the robot's own formats, `json_options` replaces the robot's own for that run, and document robots also take `document_url` to read a different document on one run (Cloud only).
 
 ### Truncated results
 
