@@ -91,6 +91,7 @@ const sidebars = {
     'runs',
     'robot-schedule',
     'monitoring',
+    'recipes',
     'deep-extraction',
     'extract-login',
     'stealth',

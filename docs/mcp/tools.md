@@ -33,6 +33,7 @@ Every tool is available on both [Maxun Cloud](https://app.maxun.dev) and self-ho
 | [`maxun_cancel_run`](#maxun_cancel_run) | Cancel a queued or running run |
 | [`maxun_get_run_diff`](#maxun_get_run_diff) | See what changed since the previous run |
 | [`maxun_get_robot_summary`](#maxun_get_robot_summary) | Run counts, success rate and data totals for a robot |
+| [Recipe tools](#recipe-tools) | (Cloud only) List [recipes](/recipes), start one, check its pages and read its changes |
 
 :::info Recorder Mode
 Robots that record your clicks in a browser (Recorder Mode) are built in the dashboard. Once built, you can run them, and read and monitor their results, with the robot and run tools.
@@ -266,6 +267,21 @@ Total, successful and failed runs, success rate, and how much data the robot has
 | Parameter | Required | Description |
 |---|---|---|
 | `robot_id` | Yes | The robot ID |
+
+## Recipe Tools
+
+:::info Maxun Cloud only
+These tools are available on Maxun Cloud only.
+:::
+
+| Tool | What it does | Parameters |
+|---|---|---|
+| `maxun_list_recipes` | List [recipes](/recipes) with their schemas and seed targets | |
+| `maxun_create_recipe_job` | Start watching pages. Runs daily and uses credits on every run, unless `schedule` is `null` | `recipe_id` (required), `targets`, `use_seed_targets`, `name`, `schedule`, `alerts_enabled`, `alert_email`, `objection_days` |
+| `maxun_get_recipe_job` | Health of every page the job watches | `job_id` (required), `include_records` |
+| `maxun_get_recipe_changes` | What changed, newest first | `job_id` (required), `since`, `verified_only`, `limit` |
+
+Use `maxun_run_robot` with the job ID to run a recipe job right away.
 
 ---
 
