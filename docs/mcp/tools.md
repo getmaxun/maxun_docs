@@ -251,7 +251,7 @@ Cancels a queued or running run.
 
 ### `maxun_get_run_diff`
 
-For robots with [monitoring](/monitoring), shows what changed between a run and the previous successful run.
+For robots with [monitoring](/monitoring), shows what changed between a run and the previous successful run. On Maxun Cloud this includes the [records](/monitoring#record-level-changes) that were added, removed or modified.
 
 | Parameter | Required | Description |
 |---|---|---|
