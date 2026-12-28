@@ -24,6 +24,10 @@ Recipes don't use selectors, so a redesigned page usually keeps working.
 
 ## Start a recipe
 
+In the dashboard, open **Recipes**, pick one and add your pages. The job's page shows its changes, the state of each page and the current data.
+
+Or use the API:
+
 ```bash
 curl -X POST https://app.maxun.dev/api/v1/recipes/saas-pricing-watch/jobs \
   -H "x-api-key: YOUR_API_KEY" -H "Content-Type: application/json" \
@@ -63,6 +67,16 @@ You can also ask an AI client to do it through [MCP](/mcp/tools#recipe-tools).
 In Vendor Terms Watch, `kind` is `subprocessors` (default), `dpa`, `terms` or `privacy`.
 
 A recipe job is a batch scrape job. It shows up with your other robots, counts toward your robot limit, and costs the same credits as scraping its pages. Change its schedule, add webhooks or delete it like any other robot.
+
+## Change a recipe
+
+```bash
+curl -X PATCH https://app.maxun.dev/api/v1/recipe-jobs/JOB_ID \
+  -H "x-api-key: YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "targets": [{ "url": "https://linear.app/pricing" }, { "url": "https://www.notion.com/pricing" }] }'
+```
+
+You can send `name`, `targets`, `alertsEnabled`, `alertEmail` and `objectionDays`. Fields you leave out keep their value. `targets` replaces the whole list. Pages that stay keep their history, but a page whose `kind` changes starts again from a new baseline.
 
 ## Read the changes
 
