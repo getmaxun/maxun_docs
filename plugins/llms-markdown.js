@@ -13,12 +13,25 @@ const path = require('path');
 
 const SIDEBAR_ORDER = ['docsSidebar', 'aiSidebar', 'apiSidebar', 'sdkSidebar'];
 
-/** Strip front matter and MDX-only lines so the output is plain Markdown. */
+/**
+ * Strip front matter and MDX-only lines so the output is plain Markdown.
+ * Lines inside fenced code blocks are kept: their imports are part of the sample.
+ */
 function toPlainMarkdown(raw) {
   let body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+  let fence = '';
   body = body
     .split('\n')
-    .filter((line) => !/^(import|export)\s.+from\s+['"].+['"];?\s*$/.test(line))
+    .filter((line) => {
+      // A backtick fence can't have backticks after it (that is inline code).
+      const [, marker, info] = line.match(/^\s*(`{3,}(?!.*`)|~{3,})(.*)/) ?? [];
+      if (fence) {
+        if (marker?.startsWith(fence) && !info.trim()) fence = '';
+        return true;
+      }
+      if (marker) fence = marker;
+      return !/^(import|export)\s.+from\s+['"].+['"];?\s*$/.test(line);
+    })
     .join('\n');
   return body.trim();
 }
